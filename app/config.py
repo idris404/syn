@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379"
     internal_api_url: str = "http://localhost:8000"
     ncbi_email: str
+    ncbi_tool: str = "syn-agent"
     ncbi_api_key: str = ""
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
     embedding_revision: str | None = None

@@ -13,7 +13,7 @@ EFETCH_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi"
 
 
 def _base_params() -> dict:
-    params = {"email": settings.ncbi_email, "tool": "syn-agent"}
+    params = {"email": settings.ncbi_email, "tool": settings.ncbi_tool}
     if settings.ncbi_api_key:
         params["api_key"] = settings.ncbi_api_key
     return params
