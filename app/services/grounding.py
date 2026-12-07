@@ -8,7 +8,7 @@ MODEL = "llama-3.3-70b-versatile"
 TEMPERATURE = 0.0
 REFUSAL = "The retrieved passages do not provide sufficient evidence to answer."
 # Initial operating threshold on MiniLM cosine similarity, not a calibrated probability.
-MIN_SCORE = 0.32
+MIN_SCORE = 0.40
 
 
 def eligible(context):
