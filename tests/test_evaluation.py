@@ -39,3 +39,22 @@ def test_irrelevant_but_cited_answer_fails_gold_fact_check():
         "malformed": 0,
     }
     assert score_proposals("garbled", hits)["malformed"] == 1
+
+
+def test_snapshot_references_resolve_and_include_topical_refusals():
+    from evaluation.run import DATA
+    from app.services.grounding import sentences
+
+    docs = json.loads((DATA / "corpus.json").read_text())
+    questions = json.loads((DATA / "questions.json").read_text())
+    sources = {
+        "pmid:" + doc["pmid"]: {
+            s for _, body in doc["sections"] for s in sentences(body)
+        }
+        for doc in docs
+    }
+    assert len(questions) == len({case["id"] for case in questions}) == 20
+    assert sum(not case["expected"] for case in questions) == 5
+    for case in questions:
+        for fact in case["expected"]:
+            assert fact["text"] in sources[fact["document_id"]]
