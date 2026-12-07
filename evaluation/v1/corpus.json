@@ -1,0 +1,238 @@
+[
+  {
+    "pmid": "33584374",
+    "title": "Non-pharmacological Treatment for Elderly Individuals With Insomnia: A Systematic Review and Network Meta-Analysis.",
+    "source": "pubmed",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/33584374/",
+    "authors": "Kwon CY, Lee B, Cheong MJ, Kim TH, Jang BH, Chung SY, Kim JW.",
+    "doi": "10.3389/fpsyt.2020.608896",
+    "license": "cc by",
+    "archive": "https://europepmc.org/articles/PMC7876437",
+    "year": "2020",
+    "sections": [
+      [
+        "Background",
+        "Insomnia causes a huge socioeconomic burden among the elderly, and is not simply a health problem. This study aimed to determine the comparative advantage of the effectiveness and acceptability of non-pharmacological interventions available for elderly individuals with insomnia."
+      ],
+      [
+        "Methods",
+        "Comprehensive searches in 13 medical databases were performed to find relevant randomized controlled trials (RCTs) up to August 2019. Two independent reviewers performed study selection, data extraction, and quality assessment of included RCTs using the Cochrane Collaboration's risk of bias. A network meta-analysis within the frequentist model was performed by combining direct and indirect evidence from all available RCTs. The primary outcomes were effectiveness as measured by the Pittsburgh Sleep Quality Index (PSQI) total score and acceptability by the incidence of all-cause drop-out."
+      ],
+      [
+        "Results",
+        "Twenty-eight RCTs involving 2,391 participants were included. Compared to wait-list, acupuncture (standardized mean difference -4.37, 95% confidence interval -8.53 to -0.12), acupuncture combined with benzodiazepines (-5.20, -9.82 to -0.57), behavioral therapy (-10.44, -17.31 to -3.58), benzodiazepines (-4.28, -8.45 to -0.11), benzodiazepines combined with cognitive behavioral therapy (CBT) (-7.18, -12.17 to -2.19), and CBT (-4.93, -8.63 to -1.22) showed significant superiority in their effectiveness. No significant comparative superiority or inferiority was found in terms of acceptability."
+      ],
+      [
+        "Conclusions",
+        "In terms of effectiveness as indicated by the PSQI total score, compared to wait-list, superior benefits were observed for acupuncture, acupuncture combined with benzodiazepines, behavioral treatment, benzodiazepines, benzodiazepines combined with CBT, and CBT. Importantly, combined treatments, including benzodiazepines combined with CBT or with acupuncture, were generally superior to other monotherapies. In terms of acceptability, there was not enough data to draw conclusions. However, most RCTs included had methodological problems related to the lack of blinding procedure, suggesting a risk of effect size overestimation."
+      ],
+      [
+        "Registration",
+        "CRD42019145518."
+      ]
+    ]
+  },
+  {
+    "pmid": "32791960",
+    "title": "The effect of acceptance and commitment therapy on insomnia and sleep quality: A systematic review.",
+    "source": "pubmed",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/32791960/",
+    "authors": "Salari N, Khazaie H, Hosseinian-Far A, Khaledi-Paveh B, Ghasemi H, Mohammadi M, Shohaimi S.",
+    "doi": "10.1186/s12883-020-01883-1",
+    "license": "cc by",
+    "archive": "https://europepmc.org/articles/PMC7425538",
+    "year": "2020",
+    "sections": [
+      [
+        "Background",
+        "Acceptance and Commitment Therapy (ACT), as a type of behavioral therapy, attempts to respond to changes in people's performance and their relationship to events. ACT can affect sleep quality by providing techniques to enhance the flexibility of patients' thoughts, yet maintaining mindfullness. Therefore, for the first time, a systematic review on the effects of ACT on sleep quality has been conducted."
+      ],
+      [
+        "Methods",
+        "This systematic review was performed to determine the effect of ACT on insomnia and sleep quality. To collect articles, the PubMed, Web of Science (WOS), Cochrane library, Embase, Scopus, Science Direct, ProQuest, Mag Iran, Irandoc, and Google Scholar databases were searched, without a lower time-limit, and until April 2020."
+      ],
+      [
+        "Results",
+        "Related articles were derived from 9 research repositories, with no lower time-limit and until April 2020. After assessing 1409 collected studies, 278 repetitive studies were excluded. Moreover, following the primary and secondary evaluations of the remaining articles, 1112 other studies were removed, and finally a total of 19 intervention studies were included in the systematic review process. Within the remaining articles, a sample of 1577 people had been assessed for insomnia and sleep quality."
+      ],
+      [
+        "Conclusion",
+        "The results of this study indicate that ACT has a significant effect on primary and comorbid insomnia and sleep quality, and therefore, it can be used as an appropriate treatment method to control and improve insomnia."
+      ]
+    ]
+  },
+  {
+    "pmid": "32396194",
+    "title": "Assessment of Sarcopenia Measures, Survival, and Disability in Older Adults Before and After Diagnosis With Cancer.",
+    "source": "pubmed",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/32396194/",
+    "authors": "Williams GR, Chen Y, Kenzik KM, McDonald A, Shachar SS, Klepin HD, Kritchevsky S, Bhatia S.",
+    "doi": "10.1001/jamanetworkopen.2020.4783",
+    "license": "cc by",
+    "archive": "https://europepmc.org/articles/PMC7218493",
+    "year": "2020",
+    "sections": [
+      [
+        "Importance",
+        "Progressive loss of muscle mass and strength, known as sarcopenia, is a well-known phenomenon of aging; however, little is known about the trajectory of sarcopenia measures before and after cancer diagnosis and its contribution to subsequent disability."
+      ],
+      [
+        "Objective",
+        "To examine the rate of decline of sarcopenia measures (ie, appendicular lean mass [ALM], muscle strength, and physical performance) in older adults with cancer both before and after the cancer diagnosis compared with the trajectory of a population without cancer, and secondarily to assess the association of sarcopenia measures with overall survival and major disability in patients with cancer."
+      ],
+      [
+        "Design, setting, and participants",
+        "This matched cohort study included participants from the Health, Aging, and Body Composition (Health ABC) study, which included 3075 community-dwelling older adults aged 70 to 79 years recruited from a random sample of white Medicare beneficiaries and all eligible black residents in and around Pittsburgh, Pennsylvania, and Memphis, Tennessee, beginning in January 1997 and observed for 17 years until December 2013. Data were analyzed from May 2018 to February 2020."
+      ],
+      [
+        "Exposures",
+        "The development of an adjudicated cancer diagnosis confirmed with pathology or cytology reports during the first 7 years of follow-up."
+      ],
+      [
+        "Main outcomes and measures",
+        "Annual assessments of ALM, hand grip strength, and gait speed were the primary outcome measures. Linear mixed-effect models were used to compare the change in ALM, hand grip strength, and gait speed between individuals who developed cancer and those who did not, adjusted for multiple comparisons (P < .01). Multivariable Cox regression was used to examine the association of sarcopenia measures with overall survival and major disability from date of cancer diagnosis."
+      ],
+      [
+        "Results",
+        "Of the 3075 included patients, 1491 (48.5%) were male, 1281 (41.7%) were black, and the mean (SD) age was 74.1 (2.9) years. A total of 515 patients (16.7%) developed cancer within the first 7 years of the study. The most common cancers were prostate (117 [23.2%]), colorectal (63 [12.5%]), lung (61 [12.1%]), and breast (61 [12.1%]) cancer, and 165 patients (32.0%) were diagnosed as having metastatic disease. Compared with controls without cancer, patients with a cancer diagnosis had a steeper decline in gait speed (β = -0.02; 95% CI, -0.03 to -0.01; P < .001) but not ALM (β = -0.02; 95% CI, -0.07 to 0.04; P = .49) or hand grip strength (β = -0.21; 95% CI, -0.43 to 0; P = .05) prior to cancer diagnosis. After cancer diagnosis, there was a decline in ALM (β = -0.14; 95% CI, -0.23 to -0.05; P < .001) but not hand grip strength (β = -0.02; 95% CI, -0.37 to 0.33; P = .92) or gait speed (β = 0; 95% CI, -0.01 to 0.02; P = .51). Declines in ALM after a cancer diagnosis were most striking in patients with metastases (β = -0.32; 95% CI, -0.53 to -0.10; P = .003). Slow gait speed was associated with a 44% increase in mortality (hazard ratio, 1.44; 95% CI, 1.05 to 1.98; P = .02) and a 70% increase in disability (hazard ratio, 1.70; 95% CI, 1.08 to 2.68; P = .02) but not low ALM or hand grip strength."
+      ],
+      [
+        "Conclusions and relevance",
+        "Accelerated losses in differing sarcopenia measures exist both prior to and after a cancer diagnosis and may present opportunities for targeted interventions to improve outcomes."
+      ]
+    ]
+  },
+  {
+    "pmid": "32011030",
+    "title": "Frailty as a predictor of mortality in older adults within 5 years of psychiatric admission.",
+    "source": "pubmed",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/32011030/",
+    "authors": "Benraad CEM, Haaksma ML, Karlietis MHJ, Oude Voshaar RC, Spijker J, Melis RJF, Olde Rikkert MGM.",
+    "doi": "10.1002/gps.5278",
+    "license": "cc by",
+    "archive": "https://europepmc.org/articles/PMC7317407",
+    "year": "2020",
+    "sections": [
+      [
+        "Objectives",
+        "Older adults with psychiatric disorders have a substantially lower life expectancy than age-matched controls. Knowledge of risk factors may lead to targeting treatment and interventions to reduce this gap in life expectancy. In this study, we investigated whether frailty independently predicts mortality in older patients following an acute admission to a geriatric psychiatry hospital."
+      ],
+      [
+        "Methods",
+        "Clinical cohort study with a 5-year follow-up of 120 older patients admitted to a psychiatric hospital between February 2009 and September 2010. On admission, we assessed frailty with a frailty index (FI). We applied Cox regression analyses with time to death as the dependent variable, to examine whether the FI was a predictor for mortality, adjusted for age, sex, level of education, multimorbidity (Cumulative Illness Rating Scale for Geriatrics, CIRS-G scores), functional status (Barthel Index), neuropsychiatric symptoms (NPS), and severity of psychiatric symptoms at admission (Clinical Global Impressions Scale of Severity)."
+      ],
+      [
+        "Results",
+        "Of the 120 patients, 63 (53%) patients were frail (FI ≥ 0.25), and 59 (49%) had died within 5 years. The FI predicted mortality with a hazard ratio (HR) of 1.78 (95% CI, 1.06-2.98) per 0.1 point increase, independent of the covariates. Co-morbidity measured by the CIRS-G and functional status measured by the Barthel Index were not significantly associated."
+      ],
+      [
+        "Conclusions",
+        "Frailty was a strong predictor of mortality, independent of age, gender, multimorbidity, and functional status. This implies that frailty may be helpful in targeting inpatient psychiatric treatment and aftercare according to patients' life expectancy."
+      ]
+    ]
+  },
+  {
+    "pmid": "33332421",
+    "title": "Active foot placement control ensures stable gait: Effect of constraints on foot placement and ankle moments.",
+    "source": "pubmed",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/33332421/",
+    "authors": "van Leeuwen AM, van Dieën JH, Daffertshofer A, Bruijn SM.",
+    "doi": "10.1371/journal.pone.0242215",
+    "license": "cc by",
+    "archive": "https://europepmc.org/articles/PMC7746185",
+    "year": "2020",
+    "sections": [
+      [
+        "abstract",
+        "Step-by-step foot placement control, relative to the center of mass (CoM) kinematic state, is generally considered a dominant mechanism for maintenance of gait stability. By adequate (mediolateral) positioning of the center of pressure with respect to the CoM, the ground reaction force generates a moment that prevents falling. In healthy individuals, foot placement is complemented mainly by ankle moment control ensuring stability. To evaluate possible compensatory relationships between step-by-step foot placement and complementary ankle moments, we investigated the degree of (active) foot placement control during steady-state walking, and under either foot placement-, or ankle moment constraints. Thirty healthy participants walked on a treadmill, while full-body kinematics, ground reaction forces and EMG activities were recorded. As a replication of earlier findings, we first showed step-by-step foot placement is associated with preceding CoM state and hip ab-/adductor activity during steady-state walking. Tight control of foot placement appears to be important at normal walking speed because there was a limited change in the degree of foot placement control despite the presence of a foot placement constraint. At slow speed, the degree of foot placement control decreased substantially, suggesting that tight control of foot placement is less essential when walking slowly. Step-by-step foot placement control was not tightened to compensate for constrained ankle moments. Instead compensation was achieved through increases in step width and stride frequency."
+      ]
+    ]
+  },
+  {
+    "pmid": "32628686",
+    "title": "The association between walking speed and risk of cardiovascular disease in middle-aged and elderly people in Taiwan, a community-based, cross-sectional study.",
+    "source": "pubmed",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/32628686/",
+    "authors": "Shih YL, Shih CC, Chen JY.",
+    "doi": "10.1371/journal.pone.0235277",
+    "license": "cc by",
+    "archive": "https://europepmc.org/articles/PMC7337282",
+    "year": "2020",
+    "sections": [
+      [
+        "Background and aims",
+        "The aim of this study was to investigate the association between walking speed and cardiovascular disease (CVD) risk among community-dwelling middle-aged and elderly populations in Taiwan."
+      ],
+      [
+        "Methods",
+        "This was a cross-sectional and community-based study with 400 participants aged 50 years and over recruited from a community health promotion project in 2014 in Guishan district, Taoyuan city. We excluded 91 people, and a total of 309 participants were eligible for analysis. The statistical methods used in this study were one-way ANOVA and the Chi-square test, Pearson's correlation test and logistic regression model."
+      ],
+      [
+        "Results",
+        "In total, 309 participants (98 males and 211 females) aged 50 to 74 (62.05 ± 6.21) years without a CVD history were enrolled in this study. The walking speed gradually decreased from the low CVD risk group to the high CVD risk group (p < 0.05). A significant inverse association between walking speed and CVD risk was confirmed with a Pearson's correlation coefficient of-0.143 (p < 0.05) in middle-aged people, but this significant inverse association was not shown in elderly people. The multivariate logistic regression model for predicting CVD risk and walking speed with an adjusted odds ratio (OR) was 0.127 (95% CI = 0.021-0.771) in middle-aged people with adjustment for sex, age, waist circumference (WC), hypertension (HTN), diabetes mellitus (DM), and hyperlipidemia (p < 0.05)."
+      ],
+      [
+        "Conclusion",
+        "Our study clearly shows that slow walking speed is associated with an increased risk of CVD in middle-aged people rather than in elderly people."
+      ]
+    ]
+  },
+  {
+    "pmid": "32690533",
+    "title": "Does probe-tube verification of real-ear hearing aid amplification characteristics improve outcomes in adult hearing aid users? A protocol for a systematic review.",
+    "source": "pubmed",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/32690533/",
+    "authors": "Almufarrij I, Munro KJ, Dillon H.",
+    "doi": "10.1136/bmjopen-2020-038113",
+    "license": "cc by",
+    "archive": "https://europepmc.org/articles/PMC7371126",
+    "year": "2020",
+    "sections": [
+      [
+        "Introduction",
+        "Using a probe-tube microphone to measure and adjust the real-ear performance of the hearing aid to match the prescription target is recommended and widely used in clinical practice. Hearing aid fitting software can approximately match the amplification characteristics of the hearing aid to the prescription without real-ear measurements (REMs), but using REM improves the match to the prescribed target. What is unclear is if the improved match results in a better patient-reported outcome. The primary objective of this review is to determine whether the use of REM improves patient-reported outcomes in adult hearing aid users."
+      ],
+      [
+        "Methods and analysis",
+        "The review's methods are in accordance with Preferred Reporting Items for Systematic Reviews and Meta-Analyses Protocols guidelines. MEDLINE, EMBASE, PsycINFO, CINAHL, Web of Science and CENTRAL via Cochrane Library will be searched to identify relevant studies. The review's population of interest will include adults with any degree of sensorineural or mixed hearing loss who have been prescribed with acoustic hearing aids. The included studies should compare REM fitting to the initial fit provided by the manufacturer's fitting software. Hearing-specific health-related quality of life is the primary outcome but secondary outcomes include self-reported listening ability, speech recognition scores, generic health-related quality of life, hours of use, number of required follow-up sessions and adverse events. Randomised and non-randomised controlled trials will be included. The risk of bias in the included studies will be evaluated using Down and Black's checklist. The quality of the overall evidence will be assessed using the Grading of Recommendations, Assessment, Development and Evaluations tool."
+      ],
+      [
+        "Ethics and dissemination",
+        "Ethical approval will not be sought because this systematic review will only retrieve and analyse data from published studies. Review results will be published in a peer-reviewed journal and presented at relevant scientific conferences."
+      ],
+      [
+        "Prospero registration number",
+        "CRD42020166074."
+      ]
+    ]
+  },
+  {
+    "pmid": "32211930",
+    "title": "Speech recognition with hearing aids for 10 standard audiograms : English version.",
+    "source": "pubmed",
+    "url": "https://pubmed.ncbi.nlm.nih.gov/32211930/",
+    "authors": "Dörfler C, Hocke T, Hast A, Hoppe U.",
+    "doi": "10.1007/s00106-020-00843-y",
+    "license": "cc by",
+    "archive": "https://europepmc.org/articles/PMC7403172",
+    "year": "2020",
+    "sections": [
+      [
+        "Background",
+        "Improvement of speech perception in quiet is an important goal of hearing aid provision. In practice, results are highly variable. The aim of this study was to investigate the relationship between type and extent of hearing loss (audiogram type), maximum word recognition score, and aided speech perception."
+      ],
+      [
+        "Materials and methods",
+        "Pure tone and speech audiometric data of 740 ears in 370 patients were reviewed. All subjects visited our hearing center for hearing aid evaluation between 2012 and 2017. The maximum word recognition score (WRSmax) and the monosyllabic speech recognition score with hearing aids, WRS65(HA) were analyzed for 10 different standard audiogram types."
+      ],
+      [
+        "Results",
+        "The WRS65(HA) with hearing aids for different degrees of hearing loss is, within error boundaries, comparable to previous investigations and shows a difference of 10-20 percentage points to the WRSmax. This difference tends to be larger for flat and moderately sloping audiograms compared to steep-sloping audiograms. The ratio WRS65(HA)/WRSmax can be interpreted as an efficiency factor for hearing aid provision, since it relates speech recognition with hearing aids to the maximally achievable information carrying capacity of the hearing impaired."
+      ],
+      [
+        "Conclusion",
+        "The expectation regarding hearing aid provision has to be adjusted according to maximum word recognition score, the derived quality measures, degree of hearing loss, and audiogram type."
+      ]
+    ]
+  }
+]

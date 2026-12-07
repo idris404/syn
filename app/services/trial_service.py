@@ -13,10 +13,15 @@ from app.schemas.trial import TrialCreate, TrialResponse
 from app.services import passages, qdrant_service
 
 
+MINILM = "sentence-transformers/all-MiniLM-L6-v2"
+MINILM_REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+
+
 @lru_cache(maxsize=1)
 def get_embedding_model() -> SentenceTransformer:
     logger.info(f"Loading embedding model: {settings.embedding_model}")
-    return SentenceTransformer(settings.embedding_model)
+    revision = settings.embedding_revision or (MINILM_REVISION if settings.embedding_model == MINILM else None)
+    return SentenceTransformer(settings.embedding_model, revision=revision, device=settings.embedding_device)
 
 
 def _build_embedding_text(trial: TrialCreate) -> str:

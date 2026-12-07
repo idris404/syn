@@ -14,7 +14,7 @@ from app.config import settings
 
 @lru_cache(maxsize=1)
 def get_qdrant_client() -> AsyncQdrantClient:
-    return AsyncQdrantClient(url=settings.qdrant_url)
+    return AsyncQdrantClient(location=settings.qdrant_url)
 
 
 async def ensure_collections() -> None:

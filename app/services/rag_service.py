@@ -90,23 +90,23 @@ async def complete(messages, model):
             response.usage.total_tokens if response.usage else None)
 
 
-async def answer_question(query, context, model=grounding.MODEL):
+async def answer_question(query, context, model=grounding.MODEL, *, completion=None):
     with telemetry.span("rag.generation"):
-        return await _answer_question(query, context, model)
+        return await _answer_question(query, context, model, completion)
 
 
-async def _answer_question(query, context, model):
+async def _answer_question(query, context, model, completion):
     context = grounding.eligible(context)
     if not query.strip() or not context:
         telemetry.event("llm.skipped", model=None, prompt_chars=0, reason="insufficient_evidence")
         return grounding.Answer()
-    if not settings.groq_api_key:
+    if completion is None and not settings.groq_api_key:
         telemetry.event("llm.skipped", model=None, prompt_chars=0, reason="missing_key")
         return grounding.Answer(status="generation_unavailable")
     try:
         messages = grounding.messages_for(query, context)
         telemetry.prompt_event(messages, model)
-        raw, tokens = await complete(messages, model)
+        raw, tokens = await (completion or complete)(messages, model)
     except APIError as exc:
         logger.warning("Answer generation failed: {}", type(exc).__name__)
         return grounding.Answer(status="generation_unavailable")
