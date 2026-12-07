@@ -40,7 +40,7 @@ async def ensure_collections() -> None:
 _document_locks = WeakValueDictionary()
 
 
-async def _index_record(collection, point_id, vector, payload, sections):
+async def _index_record(collection, point_id, vector, payload, sections) -> int:
     from app.services.trial_service import get_embedding_model
 
     model = get_embedding_model()
@@ -61,6 +61,7 @@ async def _index_record(collection, point_id, vector, payload, sections):
             models.DeleteOperation(delete=models.FilterSelector(filter=selector)),
             models.UpsertOperation(upsert=models.PointsList(points=points)),
         ], wait=True)
+    return len(chunks)
 
 
 def _search_filter(exclude_kind, source=None):
@@ -103,8 +104,8 @@ async def upsert_paper(
     payload: dict,
     collection: str | None = None,
     sections: list | None = None,
-) -> None:
-    await _index_record(collection or settings.qdrant_papers_collection, paper_id, vector,
+) -> int:
+    return await _index_record(collection or settings.qdrant_papers_collection, paper_id, vector,
                         payload, sections if sections is not None else passages.legacy_sections(payload))
 
 
@@ -144,7 +145,8 @@ async def search_papers_by_payload(
     col = collection or settings.qdrant_papers_collection
     results, _ = await client.scroll(
         collection_name=col,
-        scroll_filter=Filter(must=[FieldCondition(key=key, match=MatchValue(value=value))]),
+        scroll_filter=Filter(must=[FieldCondition(key=key, match=MatchValue(value=value))],
+                             must_not=_search_filter("passage").must_not),
         limit=limit,
         with_payload=True,
         with_vectors=False,

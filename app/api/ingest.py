@@ -213,12 +213,13 @@ async def ingest_pdf(
 
     model = trial_service.get_embedding_model()
     errors = 0
+    indexed = 0
 
     for chunk in chunks:
         try:
             chunk_uuid = pdf_parser.chunk_id(upload_id, chunk.chunk_index)
             vector = model.encode(chunk.text).tolist()
-            await qdrant_service.upsert_paper(
+            indexed += await qdrant_service.upsert_paper(
                 paper_id=chunk_uuid,
                 vector=vector,
                 payload={
@@ -240,12 +241,12 @@ async def ingest_pdf(
 
     duration = round(time.monotonic() - start, 2)
     logger.info(
-        f"PDF ingest: {filename} pages={pages} chunks={len(chunks)} errors={errors} duration={duration}s"
+        f"PDF ingest: {filename} pages={pages} chunks={indexed} errors={errors} duration={duration}s"
     )
     return PDFUploadResponse(
         filename=filename,
         pages=pages,
-        chunks_created=len(chunks) - errors,
+        chunks_created=indexed,
         upload_id=upload_id,
         duration_seconds=duration,
     )

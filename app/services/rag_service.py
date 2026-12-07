@@ -31,8 +31,11 @@ async def retrieve(
 ) -> list[dict]:
     with telemetry.span("rag.retrieval"):
         results = await _retrieve(query, sources, limit)
-        telemetry.event("rag.hits", hits=[{"id": h["chunk_id"], "score": h["score"]} for h in results],
-                        unavailable=results.unavailable)
+        telemetry.event(
+            "rag.hits",
+            hits=[{"id": h["chunk_id"], "score": h["score"]} for h in results],
+            unavailable=results.unavailable,
+        )
         return results
 
 
@@ -58,7 +61,9 @@ async def _retrieve(query, sources, limit):
                 limit=limit,
                 collection=collection,
                 evidence=True,
-                source_filter=source_name if source_name in ("pubmed", "biorxiv") else None,
+                source_filter=source_name
+                if source_name in ("pubmed", "biorxiv")
+                else None,
             )
             successful_collections += 1
             for hit in hits:
@@ -83,11 +88,17 @@ async def _retrieve(query, sources, limit):
 async def complete(messages, model):
     async with AsyncGroq(api_key=settings.groq_api_key) as client:
         response = await client.chat.completions.create(
-            model=model, messages=messages, temperature=grounding.TEMPERATURE,
-            max_tokens=1536, seed=42, response_format={"type": "json_object"},
+            model=model,
+            messages=messages,
+            temperature=grounding.TEMPERATURE,
+            max_tokens=1536,
+            seed=42,
+            response_format={"type": "json_object"},
         )
-    return (response.choices[0].message.content or "",
-            response.usage.total_tokens if response.usage else None)
+    return (
+        response.choices[0].message.content or "",
+        response.usage.total_tokens if response.usage else None,
+    )
 
 
 async def answer_question(query, context, model=grounding.MODEL, *, completion=None):
@@ -98,7 +109,9 @@ async def answer_question(query, context, model=grounding.MODEL, *, completion=N
 async def _answer_question(query, context, model, completion):
     context = grounding.eligible(context)
     if not query.strip() or not context:
-        telemetry.event("llm.skipped", model=None, prompt_chars=0, reason="insufficient_evidence")
+        telemetry.event(
+            "llm.skipped", model=None, prompt_chars=0, reason="insufficient_evidence"
+        )
         return grounding.Answer()
     if completion is None and not settings.groq_api_key:
         telemetry.event("llm.skipped", model=None, prompt_chars=0, reason="missing_key")

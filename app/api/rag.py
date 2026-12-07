@@ -22,7 +22,9 @@ async def _answer(body: RAGQuery) -> RAGResponse:
             limit=body.limit,
         )
     except rag_service.RetrievalUnavailable:
-        raise HTTPException(status_code=503, detail="Vector search is unavailable") from None
+        raise HTTPException(
+            status_code=503, detail="Vector search is unavailable"
+        ) from None
 
     result = await rag_service.answer_question(
         query=body.question,
@@ -33,11 +35,31 @@ async def _answer(body: RAGQuery) -> RAGResponse:
     cited = {i for claim in result.claims for i in claim["chunk_ids"]}
     sources_used = [
         RAGSourceUsed(
-            **{k: hit[k] for k in ("chunk_id", "section", "page", "text", "document_id", "legacy") if k in hit},
+            **{
+                k: hit[k]
+                for k in (
+                    "chunk_id",
+                    "section",
+                    "page",
+                    "text",
+                    "document_id",
+                    "legacy",
+                )
+                if k in hit
+            },
             cited=hit.get("chunk_id") in cited,
             nct_id=hit.get("nct_id"),
-            external_id=hit.get("nct_id") or hit.get("pmid") or hit.get("doi") or hit.get("product_number") or hit.get("upload_id"),
-            url=hit.get("url") or (f"https://clinicaltrials.gov/study/{hit['nct_id']}" if hit.get("nct_id") else None),
+            external_id=hit.get("nct_id")
+            or hit.get("pmid")
+            or hit.get("doi")
+            or hit.get("product_number")
+            or hit.get("upload_id"),
+            url=hit.get("url")
+            or (
+                f"https://clinicaltrials.gov/study/{hit['nct_id']}"
+                if hit.get("nct_id")
+                else None
+            ),
             title=hit.get("title"),
             score=hit.get("score"),
             source=hit.get("source") or hit.get("_source_name"),
