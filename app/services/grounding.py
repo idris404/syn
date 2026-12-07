@@ -4,7 +4,9 @@ import json
 import re
 from dataclasses import dataclass, field
 
-MODEL = "llama-3.3-70b-versatile"
+from app.config import settings
+
+MODEL = settings.groq_model
 TEMPERATURE = 0.0
 REFUSAL = "The retrieved passages do not provide sufficient evidence to answer."
 # Initial operating threshold on MiniLM cosine similarity, not a calibrated probability.

@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     environment: str = "development"
     enable_scheduler: bool = False
     groq_api_key: str = ""
+    groq_model: str = "openai/gpt-oss-120b"
     qdrant_ema_collection: str = "syn_ema"
     notion_token: str = ""
     notion_reports_db_id: str = ""
