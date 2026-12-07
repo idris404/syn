@@ -101,9 +101,12 @@ make eval PYTHON=.venv/bin/python
 # With GROQ_API_KEY configured in the environment or .env
 make eval-live PYTHON=.venv/bin/python
 make eval-v2 PYTHON=.venv/bin/python
+make eval-live-v2 PYTHON=.venv/bin/python
+make eval-live-judged PYTHON=.venv/bin/python
+make eval-live-v2-judged PYTHON=.venv/bin/python
 ```
 
-Both commands build an isolated, in-memory Qdrant index with the pinned MiniLM revision on CPU. The first run downloads that revision. Set `HF_HUB_OFFLINE=1` for subsequent offline runs. Version 1 contains eight attributed published abstracts, fifteen answerable questions and five unanswerable questions. Version 2 preserves these cases and adds ten questions, including five more unanswerable and two using synthetic contradictory records. The offline comparator selects a sentence by MiniLM similarity. The live command uses the production Groq model, temperature zero and seed 42. A hosted model alias can change upstream.
+Both commands build an isolated, in-memory Qdrant index with the pinned MiniLM revision on CPU. The first run downloads that revision. Set `HF_HUB_OFFLINE=1` for subsequent offline runs. Version 1 contains eight attributed published abstracts, fifteen answerable questions and five unanswerable questions. Version 2 preserves these cases and adds ten questions, including five more unanswerable and two using synthetic contradictory records. The offline comparator selects a sentence by MiniLM similarity. The live command uses `GROQ_MODEL` (default `openai/gpt-oss-120b`), temperature zero and seed 42. `make eval-live-v2` runs version 2. Add `-judged` to either live target to measure the answerability judge. The judge uses the same model at temperature zero, records its prompt, response, tokens and latency, and can add a cited opposing sentence. A hosted model alias can change upstream.
 
 Version 1 reports are written to `eval-results/{extractive,groq}.{json,md}` and version 2 to `eval-results/v2-extractive.{json,md}`. JSON includes corpus and question hashes, model revision, dependency versions, ranked passages, full prompts, raw completions and per-question results. Markdown summarizes retrieval, citation validity, unsupported claims, refusal decisions and exact gold-fact recall. Missing provider access produces a report with unavailable cases and exit code 2. See the [fixture and metric definitions](evaluation/v1/README.md), [pre-change audit](docs/reliability-audit.md) and [measured results and verification commands](docs/verification.md).
 
@@ -138,3 +141,5 @@ GitHub Actions runs these same checks without secrets. The CI is present in the 
 - The API has no authentication, authorization, tenant separation, upload quota, or request rate limit. Public deployment and confidential data are out of scope until these are addressed and tested.
 
 This README supersedes the earlier phase-plan notes in `CLAUDE.md` and `COMMANDS.md` where they describe the system as deployed or complete.
+
+The [live answerability report](docs/live-answerability-evaluation.md) records the v1/v2 Groq runs, judge overhead, per-question failures and final conflict replay.
