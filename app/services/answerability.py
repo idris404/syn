@@ -1,6 +1,7 @@
 """Check answer relevance and opposing evidence after citation validation."""
 
 import json
+import re
 import time
 
 from app.services import grounding, telemetry
@@ -55,7 +56,11 @@ def checked_decision(raw, claim, passages):
                 by_id[identifier]
             ):
                 raise ValueError
-            if identifier not in claim["chunk_ids"] and text != claim["text"]:
+            cited_docs = {by_id[i]["document_id"] for i in claim["chunk_ids"]}
+            if (
+                by_id[identifier]["document_id"] not in cited_docs
+                and text != claim["text"]
+            ):
                 opposing.append({"text": text, "chunk_ids": [identifier]})
         return data["answers_question"], opposing
     except (ValueError, KeyError, TypeError):
@@ -66,12 +71,15 @@ async def check_answer(question, answer, passages, model, complete):
     accepted = []
     records = []
     for claim in answer.claims:
-        messages = judge_messages(question, claim, passages)
+        cited = [p for p in passages if p["chunk_id"] in claim["chunk_ids"]]
+        other = [p for p in passages if p["chunk_id"] not in claim["chunk_ids"]]
+        judge_passages = cited + other[:2]
+        messages = judge_messages(question, claim, judge_passages)
         telemetry.prompt_event(messages, model)
         start = time.perf_counter()
         try:
             raw, tokens = await complete(messages, model)
-            valid, opposing = checked_decision(raw, claim, passages)
+            valid, opposing = checked_decision(raw, claim, judge_passages)
         except Exception as exc:
             telemetry.event("judge.error", error=type(exc).__name__)
             raw, tokens, valid, opposing = None, None, False, []
@@ -94,11 +102,17 @@ async def check_answer(question, answer, passages, model, complete):
                 "tokens": tokens,
             }
         )
-        if valid:
-            accepted.append(claim)
-            for other in opposing:
-                if other not in accepted:
-                    accepted.append(other)
+        asks_comparison = bool(
+            re.search(
+                r"\b(oppos(?:ing|ite)|agree|disagree|conflict|compar(?:e|ison)|both)\b",
+                question,
+                re.I,
+            )
+        )
+        if valid or (asks_comparison and opposing):
+            for item in [claim, *opposing]:
+                if item["text"] not in {existing["text"] for existing in accepted}:
+                    accepted.append(item)
     answer.claims = accepted
     answer.status = "answered" if accepted else "insufficient_evidence"
     return answer, records

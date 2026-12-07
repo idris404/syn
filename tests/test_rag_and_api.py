@@ -189,6 +189,8 @@ def test_rag_api_returns_only_verified_prose_on_partial_retrieval(monkeypatch):
         ]
 
     async def complete(messages, model):
+        if "answers_question" in messages[0]["content"]:
+            return json.dumps({"answers_question": True, "opposing": []}), 4
         evidence = json.loads(messages[-1]["content"])["passages"]
         assert evidence[0]["chunk_id"] == "a"
         return json.dumps(

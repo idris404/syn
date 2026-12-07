@@ -1,4 +1,10 @@
-from groq import AsyncGroq, APIError
+from groq import AsyncGroq, APIError, APITimeoutError, RateLimitError
+from tenacity import (
+    AsyncRetrying,
+    retry_if_exception_type,
+    stop_after_attempt,
+    wait_exponential,
+)
 from loguru import logger
 
 from app.config import settings
@@ -87,14 +93,21 @@ async def _retrieve(query, sources, limit):
 
 async def complete(messages, model):
     async with AsyncGroq(api_key=settings.groq_api_key) as client:
-        response = await client.chat.completions.create(
-            model=model,
-            messages=messages,
-            temperature=grounding.TEMPERATURE,
-            max_tokens=1536,
-            seed=42,
-            response_format={"type": "json_object"},
-        )
+        async for attempt in AsyncRetrying(
+            retry=retry_if_exception_type((RateLimitError, APITimeoutError)),
+            wait=wait_exponential(multiplier=5, min=10, max=60),
+            stop=stop_after_attempt(6),
+            reraise=True,
+        ):
+            with attempt:
+                response = await client.chat.completions.create(
+                    model=model,
+                    messages=messages,
+                    temperature=grounding.TEMPERATURE,
+                    max_tokens=1536,
+                    seed=42,
+                    response_format={"type": "json_object"},
+                )
     return (
         response.choices[0].message.content or "",
         response.usage.total_tokens if response.usage else None,

@@ -54,6 +54,8 @@ def test_report_cannot_add_prose_after_validation(monkeypatch):
     ]
 
     async def complete(messages, model):
+        if "answers_question" in messages[0]["content"]:
+            return '{"answers_question": true, "opposing": []}', 3
         return '{"claims":[{"text":"Enrollment was 45.","chunk_ids":["a"]}]}', 10
 
     monkeypatch.setattr(rag_service.settings, "groq_api_key", "test")

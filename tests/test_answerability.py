@@ -127,3 +127,35 @@ def test_both_v2_conflict_questions_show_both_citations(monkeypatch):
             passages[0]["chunk_id"],
             passages[1]["chunk_id"],
         }
+
+
+def test_conflict_pair_passes_when_each_side_alone_is_incomplete():
+    a = {
+        "chunk_id": "a",
+        "document_id": "study:1",
+        "score": 0.8,
+        "text": "The walking program improved distance by 40 metres.",
+    }
+    b = {
+        "chunk_id": "b",
+        "document_id": "study:2",
+        "score": 0.8,
+        "text": "The walking program reduced distance by 20 metres.",
+    }
+    claim = {"text": a["text"], "chunk_ids": ["a"]}
+
+    async def judge(messages, model):
+        return json.dumps(
+            {
+                "answers_question": False,
+                "opposing": [{"chunk_id": "b", "text": b["text"]}],
+            }
+        ), 7
+
+    answer = grounding.Answer(claims=[claim], status="answered")
+    result, _ = asyncio.run(
+        answerability.check_answer(
+            "Do both reports agree?", answer, [a, b], "test", judge
+        )
+    )
+    assert result.status == "answered" and len(result.claims) == 2
