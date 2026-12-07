@@ -29,11 +29,11 @@ Source-specific IDs are used for trial and publication vector upserts. The repos
 
 ## Local setup
 
-Prerequisites: Python 3.12, Node.js 20+, npm, and a running Docker daemon with Compose. The first backend installation downloads PyTorch and the first search downloads the embedding model. External ingestion needs internet access. PubMed requests need a real contact email in `NCBI_EMAIL`; an NCBI API key is optional.
+Prerequisites: Python 3.12, Node.js 20+, npm, and a running Docker daemon with Compose. The first backend installation downloads PyTorch and the first search downloads the embedding model. External ingestion needs internet access. PubMed requests read `NCBI_EMAIL` and `NCBI_TOOL` from the environment or `.env`. Set a real contact email. `NCBI_TOOL` defaults to `syn-agent`; `NCBI_API_KEY` is optional.
 
 ```bash
 cp .env.example .env
-# Set NCBI_EMAIL to your own email in .env
+# Set NCBI_EMAIL to your contact address and NCBI_TOOL to the requesting application name in .env
 docker compose up -d
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
@@ -89,7 +89,7 @@ SYN indexes up to 192 MiniLM tokens per passage with 32-token overlap inside eac
 
 The existing response fields remain available. `sources_used` lists retrieved candidates. Each entry now exposes its passage text, ID and `cited` flag. `claims` maps each returned sentence to its cited IDs. `status` distinguishes answered, insufficient evidence, unsupported claims, invalid output and unavailable generation. `rejected_claims` counts dropped proposals. `unavailable_sources` lists partial search failures. A total vector-store outage returns HTTP 503.
 
-Generation uses passages scoring at least 0.32 cosine similarity. Each returned claim must match an entire citable sentence in every cited passage, including its numbers and qualifiers. A window that cuts a sentence makes that fragment ineligible. Confidence reports the best supporting similarity and distinct source records repeating each sentence. The overall level describes the least-supported returned claim. Two publications can describe the same underlying study.
+Generation uses passages scoring at least 0.40 cosine similarity. Each returned claim must match an entire citable sentence in every cited passage, including its numbers and qualifiers. A window that cuts a sentence makes that fragment ineligible. Confidence reports the best supporting similarity and distinct source records repeating each sentence. The overall level describes the least-supported returned claim. Two publications can describe the same underlying study.
 
 The report analyzer applies the same checks to each target. The writer formats approved findings and their references. Experimental vision interpretations remain available through the figure API. Structured server events correlate request or run IDs with retrieved IDs and scores, prompt character count, model and elapsed milliseconds for retrieval, generation and all five graph nodes. Routine telemetry omits prompt text.
 
@@ -100,11 +100,12 @@ The report analyzer applies the same checks to each target. The writer formats a
 make eval PYTHON=.venv/bin/python
 # With GROQ_API_KEY configured in the environment or .env
 make eval-live PYTHON=.venv/bin/python
+make eval-v2 PYTHON=.venv/bin/python
 ```
 
-Both commands build an isolated, in-memory Qdrant index with the pinned MiniLM revision on CPU. The first run downloads that revision. Set `HF_HUB_OFFLINE=1` for subsequent offline runs. The snapshot contains eight attributed published abstracts, fifteen answerable questions and five unanswerable questions. The offline comparator selects a sentence by MiniLM similarity. The live command uses the production Groq model, temperature zero and seed 42. A hosted model alias can change upstream.
+Both commands build an isolated, in-memory Qdrant index with the pinned MiniLM revision on CPU. The first run downloads that revision. Set `HF_HUB_OFFLINE=1` for subsequent offline runs. Version 1 contains eight attributed published abstracts, fifteen answerable questions and five unanswerable questions. Version 2 preserves these cases and adds ten questions, including five more unanswerable and two using synthetic contradictory records. The offline comparator selects a sentence by MiniLM similarity. The live command uses the production Groq model, temperature zero and seed 42. A hosted model alias can change upstream.
 
-Reports are written to `eval-results/{extractive,groq}.{json,md}`. JSON includes corpus and question hashes, model revision, dependency versions, ranked passages, full prompts, raw completions and per-question results. Markdown summarizes retrieval, citation validity, unsupported claims, refusal decisions and exact gold-fact recall. Missing provider access produces a report with unavailable cases and exit code 2. See the [fixture and metric definitions](evaluation/v1/README.md), [pre-change audit](docs/reliability-audit.md) and [measured results and verification commands](docs/verification.md).
+Version 1 reports are written to `eval-results/{extractive,groq}.{json,md}` and version 2 to `eval-results/v2-extractive.{json,md}`. JSON includes corpus and question hashes, model revision, dependency versions, ranked passages, full prompts, raw completions and per-question results. Markdown summarizes retrieval, citation validity, unsupported claims, refusal decisions and exact gold-fact recall. Missing provider access produces a report with unavailable cases and exit code 2. See the [fixture and metric definitions](evaluation/v1/README.md), [pre-change audit](docs/reliability-audit.md) and [measured results and verification commands](docs/verification.md).
 
 ## Automated checks
 
@@ -129,7 +130,7 @@ GitHub Actions runs these same checks without secrets. The CI is present in the 
 ## Limitations
 
 - Trial PostgreSQL and Qdrant writes are separate, so a Qdrant failure can leave an indexed trial missing until retry. Publication and EMA ingestion is vector-only; the PostgreSQL `paper_records` table and its KPI are not populated by those routes.
-- A verbatim citation establishes textual support. A true quotation can still answer the wrong question, omit a conflicting result, or come from an outdated or retracted source. The similarity floor is uncalibrated. A paraphrase or translation fails the exact-sentence guard.
+- A verbatim citation establishes textual support. A true quotation can still answer the wrong question, omit a conflicting result, or come from an outdated or retracted source. The 0.40 similarity floor is an operating rule selected from v1 and has weak v2 refusal results. A paraphrase or translation fails the exact-sentence guard.
 - The evaluation covers a small English abstract corpus with author-selected reference sentences. It does not measure clinician agreement, multilingual use or population-wide performance.
 - bioRxiv search applies a simple keyword filter to fetched recent records. Figure detection is heuristic and vision output may be wrong. WebSocket alerts work only inside one backend process.
 - EMA reads the [official medicines spreadsheet](https://www.ema.europa.eu/en/medicines/download-medicine-data); its endpoint caps each run at 100 records by default and accepts `max_results=1` for a small demonstration.
