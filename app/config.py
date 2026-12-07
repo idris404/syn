@@ -9,13 +9,17 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379"
     internal_api_url: str = "http://localhost:8000"
     ncbi_email: str
+    ncbi_tool: str = "syn-agent"
     ncbi_api_key: str = ""
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    embedding_revision: str | None = None
+    embedding_device: str | None = None
     embedding_dim: int = 384
     allowed_origins: str = "http://localhost:3000"
     environment: str = "development"
     enable_scheduler: bool = False
     groq_api_key: str = ""
+    groq_model: str = "openai/gpt-oss-120b"
     qdrant_ema_collection: str = "syn_ema"
     notion_token: str = ""
     notion_reports_db_id: str = ""

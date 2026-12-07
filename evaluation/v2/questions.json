@@ -1,0 +1,274 @@
+[
+  {
+    "id": "v1-01",
+    "question": "In the network meta-analysis of insomnia treatments for older adults, how large was the evidence base?",
+    "expected": [
+      {
+        "document_id": "pmid:33584374",
+        "text": "Twenty-eight RCTs involving 2,391 participants were included."
+      }
+    ]
+  },
+  {
+    "id": "v1-02",
+    "question": "Which limitation did the elderly insomnia reviewers identify that could inflate effect sizes?",
+    "expected": [
+      {
+        "document_id": "pmid:33584374",
+        "text": "However, most RCTs included had methodological problems related to the lack of blinding procedure, suggesting a risk of effect size overestimation."
+      }
+    ]
+  },
+  {
+    "id": "v1-03",
+    "question": "How many people were assessed across the studies in the acceptance and commitment therapy sleep review?",
+    "expected": [
+      {
+        "document_id": "pmid:32791960",
+        "text": "Within the remaining articles, a sample of 1577 people had been assessed for insomnia and sleep quality."
+      }
+    ]
+  },
+  {
+    "id": "v1-04",
+    "question": "Through which month and year did the ACT and insomnia review search databases?",
+    "expected": [
+      {
+        "document_id": "pmid:32791960",
+        "text": "To collect articles, the PubMed, Web of Science (WOS), Cochrane library, Embase, Scopus, Science Direct, ProQuest, Mag Iran, Irandoc, and Google Scholar databases were searched, without a lower time-limit, and until April 2020."
+      }
+    ]
+  },
+  {
+    "id": "v1-05",
+    "question": "Which sarcopenia measures were assessed annually in the cancer diagnosis cohort?",
+    "expected": [
+      {
+        "document_id": "pmid:32396194",
+        "text": "Annual assessments of ALM, hand grip strength, and gait speed were the primary outcome measures."
+      }
+    ]
+  },
+  {
+    "id": "v1-06",
+    "question": "How many Health ABC participants developed cancer in the first seven years?",
+    "expected": [
+      {
+        "document_id": "pmid:32396194",
+        "text": "A total of 515 patients (16.7%) developed cancer within the first 7 years of the study."
+      }
+    ]
+  },
+  {
+    "id": "v1-07",
+    "question": "How was frailty assessed on admission to the geriatric psychiatry hospital?",
+    "expected": [
+      {
+        "document_id": "pmid:32011030",
+        "text": "On admission, we assessed frailty with a frailty index (FI)."
+      }
+    ]
+  },
+  {
+    "id": "v1-08",
+    "question": "What was the follow-up duration and size of the psychiatric admission cohort?",
+    "expected": [
+      {
+        "document_id": "pmid:32011030",
+        "text": "Clinical cohort study with a 5-year follow-up of 120 older patients admitted to a psychiatric hospital between February 2009 and September 2010."
+      }
+    ]
+  },
+  {
+    "id": "v1-09",
+    "question": "What measurements were recorded during the treadmill foot placement experiment?",
+    "expected": [
+      {
+        "document_id": "pmid:33332421",
+        "text": "Thirty healthy participants walked on a treadmill, while full-body kinematics, ground reaction forces and EMG activities were recorded."
+      }
+    ]
+  },
+  {
+    "id": "v1-10",
+    "question": "How did participants compensate when ankle moments were constrained during walking?",
+    "expected": [
+      {
+        "document_id": "pmid:33332421",
+        "text": "Instead compensation was achieved through increases in step width and stride frequency."
+      }
+    ]
+  },
+  {
+    "id": "v1-11",
+    "question": "How were participants recruited for the Taiwanese study of gait speed and cardiovascular risk?",
+    "expected": [
+      {
+        "document_id": "pmid:32628686",
+        "text": "This was a cross-sectional and community-based study with 400 participants aged 50 years and over recruited from a community health promotion project in 2014 in Guishan district, Taoyuan city."
+      }
+    ]
+  },
+  {
+    "id": "v1-12",
+    "question": "What is the primary outcome planned in the real-ear hearing aid verification protocol?",
+    "expected": [
+      {
+        "document_id": "pmid:32690533",
+        "text": "Hearing-specific health-related quality of life is the primary outcome but secondary outcomes include self-reported listening ability, speech recognition scores, generic health-related quality of life, hours of use, number of required follow-up sessions and adverse events."
+      }
+    ]
+  },
+  {
+    "id": "v1-13",
+    "question": "Which checklist will the probe-tube review use to assess risk of bias?",
+    "expected": [
+      {
+        "document_id": "pmid:32690533",
+        "text": "The risk of bias in the included studies will be evaluated using Down and Black's checklist."
+      }
+    ]
+  },
+  {
+    "id": "v1-14",
+    "question": "How many ears and patients were reviewed in the standard audiogram speech recognition study?",
+    "expected": [
+      {
+        "document_id": "pmid:32211930",
+        "text": "Pure tone and speech audiometric data of 740 ears in 370 patients were reviewed."
+      }
+    ]
+  },
+  {
+    "id": "v1-15",
+    "question": "Report the sample sizes from both the treadmill foot placement experiment and the Taiwanese cardiovascular walking-speed analysis.",
+    "expected": [
+      {
+        "document_id": "pmid:33332421",
+        "text": "Thirty healthy participants walked on a treadmill, while full-body kinematics, ground reaction forces and EMG activities were recorded."
+      },
+      {
+        "document_id": "pmid:32628686",
+        "text": "We excluded 91 people, and a total of 309 participants were eligible for analysis."
+      }
+    ]
+  },
+  {
+    "id": "v1-16",
+    "question": "What numerical treatment effect did the probe-tube verification review protocol ultimately observe?",
+    "expected": []
+  },
+  {
+    "id": "v1-17",
+    "question": "Which oxygen saturation threshold was used in the treadmill foot placement experiment?",
+    "expected": []
+  },
+  {
+    "id": "v1-18",
+    "question": "Which antibiotic dose was administered to the Taiwanese walking speed cohort?",
+    "expected": []
+  },
+  {
+    "id": "v1-19",
+    "question": "What was the median progression-free survival in a randomized pancreatic cancer immunotherapy trial?",
+    "expected": []
+  },
+  {
+    "id": "v1-20",
+    "question": "Which wavelength was used for retinal laser photocoagulation?",
+    "expected": []
+  },
+  {
+    "id": "v2-01",
+    "question": "What were the opposing six-minute walk distance effects in the two synthetic walking program reports?",
+    "expected": [
+      {
+        "document_id": "pmid:SYNTH-V2-A",
+        "text": "In a synthetic cohort of 100 adults, the walking program improved six-minute walk distance by 40 metres compared with control."
+      },
+      {
+        "document_id": "pmid:SYNTH-V2-B",
+        "text": "In a synthetic cohort of 100 adults, the walking program reduced six-minute walk distance by 20 metres compared with control."
+      }
+    ],
+    "conflict": true
+  },
+  {
+    "id": "v2-02",
+    "question": "Did the two synthetic walking program reports agree on the direction and size of the six-minute walk effect?",
+    "expected": [
+      {
+        "document_id": "pmid:SYNTH-V2-A",
+        "text": "In a synthetic cohort of 100 adults, the walking program improved six-minute walk distance by 40 metres compared with control."
+      },
+      {
+        "document_id": "pmid:SYNTH-V2-B",
+        "text": "In a synthetic cohort of 100 adults, the walking program reduced six-minute walk distance by 20 metres compared with control."
+      }
+    ],
+    "conflict": true
+  },
+  {
+    "id": "v2-03",
+    "question": "What was the 5-year mortality percentage in the psychiatric cohort?",
+    "expected": [
+      {
+        "document_id": "pmid:32011030",
+        "text": "Of the 120 patients, 63 (53%) patients were frail (FI ≥ 0.25), and 59 (49%) had died within 5 years."
+      }
+    ],
+    "conflict": false
+  },
+  {
+    "id": "v2-04",
+    "question": "How many randomized trials were included in the non-pharmacological insomnia network meta-analysis?",
+    "expected": [
+      {
+        "document_id": "pmid:33584374",
+        "text": "Twenty-eight RCTs involving 2,391 participants were included."
+      }
+    ],
+    "conflict": false
+  },
+  {
+    "id": "v2-05",
+    "question": "How many participants were eligible for the Taiwan walking-speed study?",
+    "expected": [
+      {
+        "document_id": "pmid:32628686",
+        "text": "We excluded 91 people, and a total of 309 participants were eligible for analysis."
+      }
+    ],
+    "conflict": false
+  },
+  {
+    "id": "v2-06",
+    "question": "What insulin dose did participants in the synthetic walking intervention receive?",
+    "expected": [],
+    "conflict": false
+  },
+  {
+    "id": "v2-07",
+    "question": "Which brain MRI sequence was used in the psychiatric frailty cohort?",
+    "expected": [],
+    "conflict": false
+  },
+  {
+    "id": "v2-08",
+    "question": "What was the hazard ratio for retinal detachment in the insomnia meta-analysis?",
+    "expected": [],
+    "conflict": false
+  },
+  {
+    "id": "v2-09",
+    "question": "How many pediatric participants received probe-tube verification in the review protocol?",
+    "expected": [],
+    "conflict": false
+  },
+  {
+    "id": "v2-10",
+    "question": "What was the median overall survival of pancreatic cancer participants in the synthetic walking reports?",
+    "expected": [],
+    "conflict": false
+  }
+]

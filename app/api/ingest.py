@@ -68,12 +68,14 @@ async def ingest_pubmed(
             paper_id = str(uuid_lib.uuid5(uuid_lib.NAMESPACE_URL, f"pmid:{paper['pmid']}"))
             await qdrant_service.upsert_paper(
                 paper_id=paper_id,
+                sections=paper.get("sections"),
                 vector=vector,
                 payload={
                     "source": "pubmed",
                     "pmid": paper["pmid"],
                     "title": paper["title"],
-                    "abstract": (paper.get("abstract") or "")[:500],
+                    "abstract": paper.get("abstract") or "",
+                    "url": f"https://pubmed.ncbi.nlm.nih.gov/{paper['pmid']}/",
                     "journal": paper["journal"],
                     "year": paper["year"],
                     "mesh_terms": paper["mesh_terms"],
@@ -115,7 +117,8 @@ async def ingest_biorxiv(
                     "source": "biorxiv",
                     "doi": paper["doi"],
                     "title": paper["title"],
-                    "abstract": paper["abstract"][:500],
+                    "abstract": paper["abstract"],
+                    "url": f"https://doi.org/{paper['doi']}",
                     "category": paper["category"],
                     "date": paper["date"],
                     "authors": paper["authors"],
@@ -210,12 +213,13 @@ async def ingest_pdf(
 
     model = trial_service.get_embedding_model()
     errors = 0
+    indexed = 0
 
     for chunk in chunks:
         try:
             chunk_uuid = pdf_parser.chunk_id(upload_id, chunk.chunk_index)
             vector = model.encode(chunk.text).tolist()
-            await qdrant_service.upsert_paper(
+            indexed += await qdrant_service.upsert_paper(
                 paper_id=chunk_uuid,
                 vector=vector,
                 payload={
@@ -228,7 +232,7 @@ async def ingest_pdf(
                     "total_chunks": chunk.total_chunks,
                     "upload_id": upload_id,
                     "source_type": source_type,
-                    "abstract": chunk.text[:500],
+                    "abstract": chunk.text,
                 },
             )
         except Exception as e:
@@ -237,12 +241,12 @@ async def ingest_pdf(
 
     duration = round(time.monotonic() - start, 2)
     logger.info(
-        f"PDF ingest: {filename} pages={pages} chunks={len(chunks)} errors={errors} duration={duration}s"
+        f"PDF ingest: {filename} pages={pages} chunks={indexed} errors={errors} duration={duration}s"
     )
     return PDFUploadResponse(
         filename=filename,
         pages=pages,
-        chunks_created=len(chunks) - errors,
+        chunks_created=indexed,
         upload_id=upload_id,
         duration_seconds=duration,
     )

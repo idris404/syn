@@ -1,0 +1,11 @@
+# SYN v1 evidence snapshot
+
+This fixture contains eight published English abstracts from Europe PMC. Each record includes its PMID, DOI, authors, article URL and reported CC BY license. Text is from the public metadata API's abstract field. HTML formatting and whitespace were normalized, with structured headings preserved. The snapshot contains no full articles, patient records or generated abstracts.
+
+The twenty authored questions include fifteen answerable cases and five unanswerable cases. One question requires evidence from two papers. Each reference pairs a stable source identifier with an acceptable verbatim sentence. Questions cover study populations, methods, outcomes, limitations, and the difference between a review protocol and an observed result. Three unanswerable cases have a close topical match. These annotations have not undergone independent clinical adjudication.
+
+Recall@5 is averaged over answerable questions. Document recall accepts any passage in a gold record. Passage recall requires the gold sentence from the right record in a citable window. MRR@5 uses the rank of the first matching passage and gives zero to a miss. Multiple overlapping copies count once per fact.
+
+Citation validity divides resolved citation IDs by proposed IDs. Unsupported-claim rate divides claims failing the complete-sentence check by all claims. Both are reported before and after filtering. Refusal correctness counts whether each case received the expected answer-versus-abstention decision. A separate refusal rate covers only unanswerable questions. Gold-fact recall counts exact reference sentences with a citation to the expected source. It can miss equally informative alternatives. Undefined rates are null. Provider failures are listed separately and excluded from generation denominators.
+
+The offline comparator embeds individual candidate sentences with the same pinned encoder, then returns the nearest one above the threshold. It never sees the expected answers. The production API uses Groq when configured. The JSON report records the full messages passed to each generator, raw completions, retrieval results and annotations. A skipped generator has null messages and completion.

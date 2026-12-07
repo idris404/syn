@@ -80,22 +80,20 @@ def parse_pdf(file_bytes: bytes, filename: str, upload_id: str) -> list[PdfChunk
         if not cleaned:
             continue
 
-        # Section detection per line
-        for line in cleaned.split("\n"):
-            current_section = _detect_section(line, current_section)
+        sections = []
+        for line in cleaned.splitlines():
+            section = _detect_section(line, current_section)
+            if not sections or section != current_section:
+                sections.append([])
+            sections[-1].append((section, line))
+            current_section = section
 
-        chunks = chunk_text(cleaned)
-        for chunk_text_part in chunks:
-            all_chunks.append(
-                PdfChunk(
-                    text=chunk_text_part,
-                    page=page_num,
-                    chunk_index=len(all_chunks),
-                    section=current_section,
-                    filename=filename,
-                    upload_id=upload_id,
-                )
-            )
+        for lines in sections:
+            section = lines[0][0]
+            # Token windows are built once, after preserving the original section boundaries.
+            body = " ".join(line for _, line in lines)
+            all_chunks.append(PdfChunk(text=body, page=page_num, chunk_index=len(all_chunks),
+                                       section=section, filename=filename, upload_id=upload_id))
 
     doc.close()
 

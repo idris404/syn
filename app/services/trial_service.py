@@ -10,13 +10,22 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import settings
 from app.models.trial import ClinicalTrial
 from app.schemas.trial import TrialCreate, TrialResponse
-from app.services import qdrant_service
+from app.services import passages, qdrant_service
+
+
+MINILM = "sentence-transformers/all-MiniLM-L6-v2"
+MINILM_REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
 
 
 @lru_cache(maxsize=1)
 def get_embedding_model() -> SentenceTransformer:
     logger.info(f"Loading embedding model: {settings.embedding_model}")
-    return SentenceTransformer(settings.embedding_model)
+    revision = settings.embedding_revision or (
+        MINILM_REVISION if settings.embedding_model == MINILM else None
+    )
+    return SentenceTransformer(
+        settings.embedding_model, revision=revision, device=settings.embedding_device
+    )
 
 
 def _build_embedding_text(trial: TrialCreate) -> str:
@@ -66,6 +75,40 @@ async def upsert_trial(session: AsyncSession, trial: TrialCreate) -> tuple[str, 
 
     embedding_text = _build_embedding_text(trial)
     vector = _embed(embedding_text)
+    description = (
+        (trial.raw_data or {}).get("protocolSection", {}).get("descriptionModule", {})
+    )
+    record = passages.field_sentences(
+        [
+            ("Registry title", trial.title),
+            ("Recruitment status", trial.status),
+            ("Phase", trial.phase),
+            ("Sponsor", trial.sponsor),
+            ("Enrollment", trial.enrollment),
+            ("Conditions", ", ".join(trial.conditions)),
+            (
+                "Interventions",
+                ", ".join(i["name"] for i in trial.interventions if i.get("name")),
+            ),
+        ]
+    )
+    sections = [
+        ("registry", record),
+        ("brief summary", description.get("briefSummary")),
+        ("detailed description", description.get("detailedDescription")),
+    ]
+    for outcome in trial.primary_outcomes:
+        sections.append(
+            (
+                "planned primary outcome",
+                passages.field_sentences(
+                    [
+                        ("Planned measure", outcome.get("measure")),
+                        ("Time frame", outcome.get("timeFrame")),
+                    ]
+                ),
+            )
+        )
     await qdrant_service.upsert_trial(
         qdrant_id=qdrant_id,
         vector=vector,
@@ -74,6 +117,7 @@ async def upsert_trial(session: AsyncSession, trial: TrialCreate) -> tuple[str, 
         status=trial.status,
         phase=trial.phase,
         sponsor=trial.sponsor,
+        sections=sections,
     )
 
     return trial.nct_id, was_inserted

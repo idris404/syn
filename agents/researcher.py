@@ -13,8 +13,8 @@ _LAST_INGEST_KEY_PREFIX = "syn:ingestion:last:"
 
 _SOURCE_TO_RAG = {
     "clinicaltrials": "trials",
-    "pubmed": "papers",
-    "biorxiv": "papers",
+    "pubmed": "pubmed",
+    "biorxiv": "biorxiv",
     "ema": "ema",
 }
 
