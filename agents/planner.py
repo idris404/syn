@@ -7,6 +7,7 @@ from loguru import logger
 
 from agents.state import SynState
 from app.config import settings
+from app.services.telemetry import prompt_event
 
 _REDIS_HISTORY_KEY = "syn:runs:history"
 
@@ -76,9 +77,11 @@ async def planner_node(state: SynState) -> dict:
             reasoning = "Fallback: clé Groq manquante."
         else:
             client = AsyncGroq(api_key=settings.groq_api_key)
+            messages = [{"role": "user", "content": prompt}]
+            prompt_event(messages, "llama-3.3-70b-versatile")
             response = await client.chat.completions.create(
                 model="llama-3.3-70b-versatile",
-                messages=[{"role": "user", "content": prompt}],
+                messages=messages,
                 max_tokens=1024,
                 temperature=0.3,
                 response_format={"type": "json_object"},

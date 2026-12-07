@@ -2,7 +2,7 @@ from groq import AsyncGroq, APIError
 from loguru import logger
 
 from app.config import settings
-from app.services import grounding, passages, qdrant_service
+from app.services import grounding, passages, qdrant_service, telemetry
 from app.services.trial_service import get_embedding_model
 
 _COLLECTION_MAP = {
@@ -29,6 +29,14 @@ async def retrieve(
     sources: list[str] | None = None,
     limit: int = 5,
 ) -> list[dict]:
+    with telemetry.span("rag.retrieval"):
+        results = await _retrieve(query, sources, limit)
+        telemetry.event("rag.hits", hits=[{"id": h["chunk_id"], "score": h["score"]} for h in results],
+                        unavailable=results.unavailable)
+        return results
+
+
+async def _retrieve(query, sources, limit):
     if not query.strip():
         return SearchResults()
     model = get_embedding_model()
@@ -63,6 +71,7 @@ async def retrieve(
             logger.warning(f"RAG retrieve error for {source_name}: {e}")
 
     if collections and successful_collections == 0:
+        telemetry.event("rag.hits", hits=[], unavailable=unavailable)
         raise RetrievalUnavailable("Vector search is unavailable")
 
     # Re-rank by score descending, return top limit
@@ -82,13 +91,22 @@ async def complete(messages, model):
 
 
 async def answer_question(query, context, model=grounding.MODEL):
+    with telemetry.span("rag.generation"):
+        return await _answer_question(query, context, model)
+
+
+async def _answer_question(query, context, model):
     context = grounding.eligible(context)
     if not query.strip() or not context:
+        telemetry.event("llm.skipped", model=None, prompt_chars=0, reason="insufficient_evidence")
         return grounding.Answer()
     if not settings.groq_api_key:
+        telemetry.event("llm.skipped", model=None, prompt_chars=0, reason="missing_key")
         return grounding.Answer(status="generation_unavailable")
     try:
-        raw, tokens = await complete(grounding.messages_for(query, context), model)
+        messages = grounding.messages_for(query, context)
+        telemetry.prompt_event(messages, model)
+        raw, tokens = await complete(messages, model)
     except APIError as exc:
         logger.warning("Answer generation failed: {}", type(exc).__name__)
         return grounding.Answer(status="generation_unavailable")

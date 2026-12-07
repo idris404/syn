@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 
 from app.schemas.trial import RAGQuery, RAGResponse, RAGSourceUsed
-from app.services import grounding, rag_service
+from app.services import grounding, rag_service, telemetry
 
 router = APIRouter(prefix="/rag", tags=["rag"])
 
@@ -10,6 +10,11 @@ _DEFAULT_MODEL = grounding.MODEL
 
 @router.post("/query", response_model=RAGResponse)
 async def rag_query(body: RAGQuery) -> RAGResponse:
+    with telemetry.span("rag.request"):
+        return await _answer(body)
+
+
+async def _answer(body: RAGQuery) -> RAGResponse:
     try:
         context = await rag_service.retrieve(
             query=body.question,
