@@ -10,7 +10,8 @@ async def analyzer_node(state: SynState) -> dict:
         result = await rag_service.answer_question(group["query"], group["hits"])
         if result.status == "generation_unavailable":
             errors.append("analyzer: generation unavailable")
-        for claim in result.claims:
+        support = rag_service.grounding.evidence_summary(result.claims, group["hits"])
+        for claim, confidence in zip(result.claims, support["claims"], strict=True):
             key = (claim["text"], tuple(claim["chunk_ids"]))
             if key in seen:
                 continue
@@ -21,12 +22,16 @@ async def analyzer_node(state: SynState) -> dict:
                     "finding": claim["text"],
                     "evidence": evidence,
                     "importance": "medium",
+                    "confidence": confidence,
                     "chunk_ids": claim["chunk_ids"],
                 }
             )
     analysis = "\n\n".join(f"{f['finding']} {f['evidence']}" for f in findings)
+    fallback = (
+        "Answer generation is unavailable." if errors else rag_service.grounding.REFUSAL
+    )
     return {
-        "analysis": analysis or rag_service.grounding.REFUSAL,
+        "analysis": analysis or fallback,
         "key_findings": findings,
         "competitor_updates": [],
         "errors": errors,

@@ -46,6 +46,8 @@ async def rag_query(body: RAGQuery) -> RAGResponse:
         claims=result.claims,
         status=result.status,
         rejected_claims=result.rejected,
+        confidence=grounding.evidence_summary(result.claims, context),
+        unavailable_sources=getattr(context, "unavailable", []),
         sources_used=sources_used,
         model=_DEFAULT_MODEL,
         tokens_used=result.tokens,

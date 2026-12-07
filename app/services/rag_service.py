@@ -18,11 +18,19 @@ class RetrievalUnavailable(Exception):
     """All requested vector collections failed to respond."""
 
 
+class SearchResults(list):
+    def __init__(self, hits=(), unavailable=()):
+        super().__init__(hits)
+        self.unavailable = list(unavailable)
+
+
 async def retrieve(
     query: str,
     sources: list[str] | None = None,
     limit: int = 5,
 ) -> list[dict]:
+    if not query.strip():
+        return SearchResults()
     model = get_embedding_model()
     vector = model.encode(query).tolist()
 
@@ -33,6 +41,7 @@ async def retrieve(
 
     all_hits: list[dict] = []
     successful_collections = 0
+    unavailable = []
 
     for source_name, collection in collections:
         try:
@@ -50,6 +59,7 @@ async def retrieve(
                 if passage:
                     all_hits.append(passage)
         except Exception as e:
+            unavailable.append(source_name)
             logger.warning(f"RAG retrieve error for {source_name}: {e}")
 
     if collections and successful_collections == 0:
@@ -58,7 +68,7 @@ async def retrieve(
     # Re-rank by score descending, return top limit
     all_hits = list({h["chunk_id"]: h for h in all_hits}.values())
     all_hits.sort(key=lambda h: (-(h.get("score") or 0), h["chunk_id"]))
-    return all_hits[:limit]
+    return SearchResults(all_hits[:limit], unavailable)
 
 
 async def complete(messages, model):
@@ -72,7 +82,8 @@ async def complete(messages, model):
 
 
 async def answer_question(query, context, model=grounding.MODEL):
-    if not context:
+    context = grounding.eligible(context)
+    if not query.strip() or not context:
         return grounding.Answer()
     if not settings.groq_api_key:
         return grounding.Answer(status="generation_unavailable")

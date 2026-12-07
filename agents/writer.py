@@ -19,7 +19,7 @@ async def writer_node(state: SynState) -> dict:
     body = state.get("analysis") or REFUSAL
     if references:
         body += "\n\n## Sources\n\n" + "\n".join(references)
-    summary = f"{len(findings)} cited findings." if findings else REFUSAL
+    summary = f"{len(findings)} cited findings." if findings else body
     return {
         "report_title": "Research evidence report",
         "report_body": body,
