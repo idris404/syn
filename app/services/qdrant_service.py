@@ -1,8 +1,12 @@
+import asyncio
 import uuid
+from weakref import WeakValueDictionary
 from functools import lru_cache
 
 from loguru import logger
-from qdrant_client import AsyncQdrantClient
+from qdrant_client import AsyncQdrantClient, models
+
+from app.services import passages
 from qdrant_client.models import Distance, FieldCondition, Filter, MatchValue, PointStruct, VectorParams
 
 from app.config import settings
@@ -33,6 +37,37 @@ async def ensure_collections() -> None:
             logger.info(f"Qdrant collection already exists: {collection_name}")
 
 
+_document_locks = WeakValueDictionary()
+
+
+async def _index_record(collection, point_id, vector, payload, sections):
+    from app.services.trial_service import get_embedding_model
+
+    model = get_embedding_model()
+    metadata = {k: v for k, v in payload.items() if k != "abstract"}
+    chunks = passages.split_record(metadata, sections, model.tokenizer)
+    points = [PointStruct(id=point_id, vector=vector, payload={**payload, "kind": "document"})]
+    if chunks:
+        vectors = model.encode([passages.embedding_text(c, model.tokenizer) for c in chunks])
+        points.extend(PointStruct(id=c["chunk_id"], vector=v.tolist(),
+                                  payload={**c, "kind": "passage", "parent_point": point_id})
+                      for c, v in zip(chunks, vectors, strict=True))
+    client = get_qdrant_client()
+    lock = _document_locks.setdefault((collection, point_id), asyncio.Lock())
+    async with lock:
+        # Replace this parent's passages together. A failed operation can be retried.
+        selector = Filter(must=[FieldCondition(key="parent_point", match=MatchValue(value=point_id))])
+        await client.batch_update_points(collection, [
+            models.DeleteOperation(delete=models.FilterSelector(filter=selector)),
+            models.UpsertOperation(upsert=models.PointsList(points=points)),
+        ], wait=True)
+
+
+def _search_filter(exclude_kind, source=None):
+    must = [FieldCondition(key="source", match=MatchValue(value=source))] if source else []
+    return Filter(must=must, must_not=[FieldCondition(key="kind", match=MatchValue(value=exclude_kind))])
+
+
 async def upsert_trial(
     qdrant_id: uuid.UUID,
     vector: list[float],
@@ -41,20 +76,13 @@ async def upsert_trial(
     status: str | None,
     phase: str | None,
     sponsor: str | None,
+    sections: list | None = None,
 ) -> None:
-    client = get_qdrant_client()
-    point = PointStruct(
-        id=str(qdrant_id),
-        vector=vector,
-        payload={
-            "nct_id": nct_id,
-            "title": title,
-            "status": status,
-            "phase": phase,
-            "sponsor": sponsor,
-        },
-    )
-    await client.upsert(collection_name=settings.qdrant_trials_collection, points=[point])
+    payload = {"source": "clinicaltrials", "nct_id": nct_id, "title": title,
+               "status": status, "phase": phase, "sponsor": sponsor,
+               "url": f"https://clinicaltrials.gov/study/{nct_id}"}
+    await _index_record(settings.qdrant_trials_collection, str(qdrant_id), vector,
+                        payload, sections or passages.legacy_sections(payload))
 
 
 async def search_trials(vector: list[float], limit: int = 20) -> list[tuple[str, float]]:
@@ -62,6 +90,7 @@ async def search_trials(vector: list[float], limit: int = 20) -> list[tuple[str,
     results = await client.search(
         collection_name=settings.qdrant_trials_collection,
         query_vector=vector,
+        query_filter=_search_filter("passage"),
         limit=limit,
         with_payload=True,
     )
@@ -73,11 +102,10 @@ async def upsert_paper(
     vector: list[float],
     payload: dict,
     collection: str | None = None,
+    sections: list | None = None,
 ) -> None:
-    client = get_qdrant_client()
-    col = collection or settings.qdrant_papers_collection
-    point = PointStruct(id=paper_id, vector=vector, payload=payload)
-    await client.upsert(collection_name=col, points=[point])
+    await _index_record(collection or settings.qdrant_papers_collection, paper_id, vector,
+                        payload, sections if sections is not None else passages.legacy_sections(payload))
 
 
 async def search_papers(
@@ -85,15 +113,12 @@ async def search_papers(
     limit: int = 20,
     source_filter: str | None = None,
     collection: str | None = None,
+    evidence: bool = False,
 ) -> list[dict]:
     client = get_qdrant_client()
     col = collection or settings.qdrant_papers_collection
 
-    query_filter = None
-    if source_filter:
-        query_filter = Filter(
-            must=[FieldCondition(key="source", match=MatchValue(value=source_filter))]
-        )
+    query_filter = _search_filter("document" if evidence else "passage", source_filter)
 
     results = await client.search(
         collection_name=col,

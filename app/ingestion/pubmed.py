@@ -56,11 +56,11 @@ def _parse_xml(xml_text: str) -> list[dict]:
                     continue
 
                 title = _text(art, "ArticleTitle")
-                abstract_parts = [
-                    "".join(node.itertext()).strip()
+                sections = [
+                    (node.get("Label") or "abstract", "".join(node.itertext()).strip())
                     for node in art.findall(".//AbstractText")
                 ]
-                abstract = " ".join(p for p in abstract_parts if p)
+                abstract = " ".join(body for _, body in sections if body)
                 journal = _text(art, "Journal/Title")
 
                 pub_date = art.find(".//PubDate")
@@ -75,6 +75,7 @@ def _parse_xml(xml_text: str) -> list[dict]:
 
                 papers.append({
                     "pmid": pmid,
+                    "sections": sections,
                     "title": title,
                     "abstract": abstract,
                     "journal": journal,

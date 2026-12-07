@@ -68,12 +68,14 @@ async def ingest_pubmed(
             paper_id = str(uuid_lib.uuid5(uuid_lib.NAMESPACE_URL, f"pmid:{paper['pmid']}"))
             await qdrant_service.upsert_paper(
                 paper_id=paper_id,
+                sections=paper.get("sections"),
                 vector=vector,
                 payload={
                     "source": "pubmed",
                     "pmid": paper["pmid"],
                     "title": paper["title"],
-                    "abstract": (paper.get("abstract") or "")[:500],
+                    "abstract": paper.get("abstract") or "",
+                    "url": f"https://pubmed.ncbi.nlm.nih.gov/{paper['pmid']}/",
                     "journal": paper["journal"],
                     "year": paper["year"],
                     "mesh_terms": paper["mesh_terms"],
@@ -115,7 +117,8 @@ async def ingest_biorxiv(
                     "source": "biorxiv",
                     "doi": paper["doi"],
                     "title": paper["title"],
-                    "abstract": paper["abstract"][:500],
+                    "abstract": paper["abstract"],
+                    "url": f"https://doi.org/{paper['doi']}",
                     "category": paper["category"],
                     "date": paper["date"],
                     "authors": paper["authors"],
@@ -228,7 +231,7 @@ async def ingest_pdf(
                     "total_chunks": chunk.total_chunks,
                     "upload_id": upload_id,
                     "source_type": source_type,
-                    "abstract": chunk.text[:500],
+                    "abstract": chunk.text,
                 },
             )
         except Exception as e:

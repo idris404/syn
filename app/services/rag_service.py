@@ -1,7 +1,7 @@
 from loguru import logger
 
 from app.config import settings
-from app.services import qdrant_service
+from app.services import passages, qdrant_service
 from app.services.trial_service import get_embedding_model
 
 SYSTEM_PROMPT = (
@@ -14,6 +14,8 @@ SYSTEM_PROMPT = (
 _COLLECTION_MAP = {
     "trials": settings.qdrant_trials_collection,
     "papers": settings.qdrant_papers_collection,
+    "pubmed": settings.qdrant_papers_collection,
+    "biorxiv": settings.qdrant_papers_collection,
     "ema": settings.qdrant_ema_collection,
 }
 
@@ -31,7 +33,7 @@ async def retrieve(
     vector = model.encode(query).tolist()
 
     if sources is None:
-        collections = list(_COLLECTION_MAP.items())
+        collections = [(s, _COLLECTION_MAP[s]) for s in ("trials", "papers", "ema")]
     else:
         collections = [(s, _COLLECTION_MAP[s]) for s in sources if s in _COLLECTION_MAP]
 
@@ -44,11 +46,15 @@ async def retrieve(
                 vector=vector,
                 limit=limit,
                 collection=collection,
+                evidence=True,
+                source_filter=source_name if source_name in ("pubmed", "biorxiv") else None,
             )
             successful_collections += 1
             for hit in hits:
                 hit["_source_name"] = source_name
-                all_hits.append(hit)
+                passage = passages.as_evidence(hit)
+                if passage:
+                    all_hits.append(passage)
         except Exception as e:
             logger.warning(f"RAG retrieve error for {source_name}: {e}")
 
@@ -56,7 +62,8 @@ async def retrieve(
         raise RetrievalUnavailable("Vector search is unavailable")
 
     # Re-rank by score descending, return top limit
-    all_hits.sort(key=lambda h: h.get("score") or 0, reverse=True)
+    all_hits = list({h["chunk_id"]: h for h in all_hits}.values())
+    all_hits.sort(key=lambda h: (-(h.get("score") or 0), h["chunk_id"]))
     return all_hits[:limit]
 
 
@@ -81,7 +88,7 @@ async def generate(
         f"[Source {i+1} — score={hit.get('score') or 0:.3f}]\n"
         f"Titre: {hit.get('title', 'N/A')}\n"
         f"Identifiant: {hit.get('nct_id') or hit.get('pmid') or hit.get('doi') or hit.get('product_number') or hit.get('upload_id') or 'inconnu'}\n"
-        f"{hit.get('abstract', hit.get('text', ''))[:600]}"
+        f"Passage {hit.get('chunk_id')} ({hit.get('section')}): {hit.get('text', '')}"
         for i, hit in enumerate(context)
     )
 
