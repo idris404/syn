@@ -11,7 +11,7 @@ async def analyzer_node(state: SynState) -> dict:
         if group.get("error"):
             errors.append(f"Retrieval unavailable for {group.get('source', 'target')}.")
             continue
-        result = await rag_service.answer_question(group["query"], group["hits"])
+        result = await rag_service.answer_question(group["query"], group["hits"], judge=True)
         if result.status == "generation_unavailable":
             errors.append("analyzer: generation unavailable")
         support = rag_service.grounding.evidence_summary(result.claims, group["hits"])

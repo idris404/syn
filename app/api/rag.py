@@ -30,6 +30,7 @@ async def _answer(body: RAGQuery) -> RAGResponse:
         query=body.question,
         context=context,
         model=_DEFAULT_MODEL,
+        judge=True,
     )
 
     cited = {i for claim in result.claims for i in claim["chunk_ids"]}

@@ -2,7 +2,7 @@ from groq import AsyncGroq, APIError
 from loguru import logger
 
 from app.config import settings
-from app.services import grounding, passages, qdrant_service, telemetry
+from app.services import answerability, grounding, passages, qdrant_service, telemetry
 from app.services.trial_service import get_embedding_model
 
 _COLLECTION_MAP = {
@@ -101,12 +101,25 @@ async def complete(messages, model):
     )
 
 
-async def answer_question(query, context, model=grounding.MODEL, *, completion=None):
+async def answer_question(
+    query,
+    context,
+    model=grounding.MODEL,
+    *,
+    completion=None,
+    judge=False,
+    judge_records=None,
+    judge_completion=None,
+):
     with telemetry.span("rag.generation"):
-        return await _answer_question(query, context, model, completion)
+        return await _answer_question(
+            query, context, model, completion, judge, judge_records, judge_completion
+        )
 
 
-async def _answer_question(query, context, model, completion):
+async def _answer_question(
+    query, context, model, completion, judge, judge_records, judge_completion
+):
     context = grounding.eligible(context)
     if not query.strip() or not context:
         telemetry.event(
@@ -123,7 +136,14 @@ async def _answer_question(query, context, model, completion):
     except APIError as exc:
         logger.warning("Answer generation failed: {}", type(exc).__name__)
         return grounding.Answer(status="generation_unavailable")
-    return grounding.verify(raw, context, tokens)
+    answer = grounding.verify(raw, context, tokens)
+    if judge and answer.claims:
+        answer, records = await answerability.check_answer(
+            query, answer, context, model, judge_completion or complete
+        )
+        if judge_records is not None:
+            judge_records.extend(records)
+    return answer
 
 
 async def generate(query, context, model=grounding.MODEL):

@@ -164,6 +164,9 @@ def aggregate(rows):
         k: sum(r["proposal_counts"][k] for r in scored)
         for k in ("proposed", "unsupported", "citations", "valid", "malformed")
     }
+    judge_records = [j for r in rows for j in r.get("judge", [])]
+    judge_tokens = sum(j["tokens"] or 0 for j in judge_records)
+    judge_latency_ms = sum(j["latency_ms"] for j in judge_records)
     gold_count = sum(len(r["expected"]) for r in scored)
     unanswerable = [r for r in scored if not r["expected"]]
 
@@ -178,6 +181,10 @@ def aggregate(rows):
         },
         "generation": {
             "scored_questions": len(scored),
+            "judge_calls": len(judge_records),
+            "judge_tokens": judge_tokens,
+            "judge_latency_ms": judge_latency_ms,
+            "judge_mean_latency_ms": ratio(judge_latency_ms, len(judge_records)),
             "raw_citation_validity": ratio(raw["valid"], raw["citations"]),
             "raw_unsupported_claim_rate": ratio(raw["unsupported"], raw["proposed"]),
             "malformed_completions": raw["malformed"],
@@ -225,6 +232,7 @@ async def evaluate(args):
         context = await rag_service.retrieve(q, limit=K)
         allowed = grounding.eligible(context)
         logged = {"messages": None, "raw_completion": None}
+        judge_records = []
 
         async def capture(messages, model):
             logged["messages"] = messages
@@ -238,7 +246,13 @@ async def evaluate(args):
         available = args.generator == "extractive" or bool(settings.groq_api_key)
         if available:
             result = await rag_service.answer_question(
-                q, context, model, completion=capture
+                q,
+                context,
+                model,
+                completion=capture,
+                judge=args.judge and args.generator == "groq",
+                judge_records=judge_records,
+                judge_completion=rag_service.complete,
             )
         else:
             result = grounding.Answer(status="generation_unavailable")
@@ -257,6 +271,7 @@ async def evaluate(args):
                 "claims": result.claims,
                 "status": result.status,
                 "rejected_claims": result.rejected,
+                "judge": judge_records,
                 "proposal_counts": score_proposals(logged["raw_completion"], allowed),
                 "counts": score_claims(result.claims, allowed, case["expected"]),
                 "retrieval": score_retrieval(case["expected"], context),
@@ -277,6 +292,7 @@ async def evaluate(args):
         "questions": len(rows),
         "model": model,
         "temperature": grounding.TEMPERATURE if args.generator == "groq" else None,
+        "judge_enabled": args.judge,
         "seed": 42,
         "encoder": settings.embedding_model,
         "encoder_revision": settings.embedding_revision,
@@ -302,6 +318,7 @@ async def evaluate(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--judge", action="store_true")
     parser.add_argument("--version", choices=["v1", "v2"], default="v1")
     parser.add_argument(
         "--generator", choices=["extractive", "groq"], default="extractive"
@@ -311,7 +328,8 @@ def main():
     report = asyncio.run(evaluate(args))
     args.out.mkdir(parents=True, exist_ok=True)
     path = args.out / (
-        args.generator if args.version == "v1" else f"{args.version}-{args.generator}"
+        (args.generator if args.version == "v1" else f"{args.version}-{args.generator}")
+        + ("-judged" if args.judge else "")
     )
     path.with_suffix(".json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
