@@ -9,7 +9,7 @@ from app.services import rag_service
 def test_rag_without_context_does_not_call_llm(monkeypatch):
     monkeypatch.setattr(rag_service.settings, "groq_api_key", "fake-key")
     answer, tokens = asyncio.run(rag_service.generate("question", []))
-    assert "Aucune source" in answer
+    assert answer == rag_service.grounding.REFUSAL
     assert tokens is None
 
 
@@ -25,10 +25,10 @@ def test_rag_api_returns_traceable_source(monkeypatch):
         ]
 
     async def generate(**kwargs):
-        return "Answer", 10
+        return rag_service.grounding.Answer(tokens=10)
 
     monkeypatch.setattr(rag_service, "retrieve", retrieve)
-    monkeypatch.setattr(rag_service, "generate", generate)
+    monkeypatch.setattr(rag_service, "answer_question", generate)
     client = TestClient(app, follow_redirects=False)
     response = client.post("/rag/query", json={"question": "What happened?"})
     assert response.status_code == 200

@@ -87,7 +87,14 @@ def split_record(record, sections, tokenizer):
         for start in range(0, len(offsets), BODY_TOKENS - OVERLAP_TOKENS):
             window = offsets[start : start + BODY_TOKENS]
             text = body[window[0][0] : window[-1][1]].strip()
-            chunks.append(make_passage(record, section, text, len(chunks)))
+            chunk = make_passage(record, section, text, len(chunks))
+            # Exclude sentence fragments cut by a window from extractive claims.
+            left = body[: window[0][0]].rstrip()
+            chunk["partial_start"] = bool(left and not left.endswith((".", "!", "?")))
+            chunk["partial_end"] = window[-1][1] < len(
+                body.rstrip()
+            ) and not text.endswith((".", "!", "?"))
+            chunks.append(chunk)
             if start + BODY_TOKENS >= len(offsets):
                 break
     return chunks

@@ -94,6 +94,13 @@ class RAGQuery(BaseModel):
 
 
 class RAGSourceUsed(BaseModel):
+    chunk_id: str | None = None
+    document_id: str | None = None
+    section: str | None = None
+    page: int | None = None
+    text: str | None = None
+    cited: bool = False
+    legacy: bool = False
     nct_id: str | None = None
     external_id: str | None = None
     url: str | None = None
@@ -102,7 +109,15 @@ class RAGSourceUsed(BaseModel):
     source: str | None = None
 
 
+class CitedClaim(BaseModel):
+    text: str
+    chunk_ids: list[str]
+
+
 class RAGResponse(BaseModel):
+    claims: list[CitedClaim] = Field(default_factory=list)
+    status: str = "answered"
+    rejected_claims: int = 0
     question: str
     answer: str
     sources_used: list[RAGSourceUsed]

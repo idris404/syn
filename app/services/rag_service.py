@@ -1,15 +1,9 @@
+from groq import AsyncGroq, APIError
 from loguru import logger
 
 from app.config import settings
-from app.services import passages, qdrant_service
+from app.services import grounding, passages, qdrant_service
 from app.services.trial_service import get_embedding_model
-
-SYSTEM_PROMPT = (
-    "Tu es un analyste senior en veille R&D pharma/biotech. "
-    "Tu réponds uniquement en te basant sur les données fournies dans le contexte. "
-    "Si l'information n'est pas dans le contexte, dis-le clairement. "
-    "Format de réponse : 2-3 paragraphes structurés, langage professionnel."
-)
 
 _COLLECTION_MAP = {
     "trials": settings.qdrant_trials_collection,
@@ -67,46 +61,30 @@ async def retrieve(
     return all_hits[:limit]
 
 
-async def generate(
-    query: str,
-    context: list[dict],
-    model: str = "llama-3.3-70b-versatile",
-) -> tuple[str, int | None]:
-    """Returns (answer_text, tokens_used)."""
-    from groq import AsyncGroq
-
-    if not context:
-        return "Aucune source pertinente disponible dans l'index. Je ne peux pas répondre sur cette base.", None
-
-    if not settings.groq_api_key:
-        return (
-            "GROQ_API_KEY non configuré. Ajoutez votre clé dans .env pour activer la génération LLM.",
-            None,
+async def complete(messages, model):
+    async with AsyncGroq(api_key=settings.groq_api_key) as client:
+        response = await client.chat.completions.create(
+            model=model, messages=messages, temperature=grounding.TEMPERATURE,
+            max_tokens=1536, seed=42, response_format={"type": "json_object"},
         )
+    return (response.choices[0].message.content or "",
+            response.usage.total_tokens if response.usage else None)
 
-    context_text = "\n\n".join(
-        f"[Source {i+1} — score={hit.get('score') or 0:.3f}]\n"
-        f"Titre: {hit.get('title', 'N/A')}\n"
-        f"Identifiant: {hit.get('nct_id') or hit.get('pmid') or hit.get('doi') or hit.get('product_number') or hit.get('upload_id') or 'inconnu'}\n"
-        f"Passage {hit.get('chunk_id')} ({hit.get('section')}): {hit.get('text', '')}"
-        for i, hit in enumerate(context)
-    )
 
-    messages = [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {
-            "role": "user",
-            "content": f"Contexte:\n{context_text}\n\nQuestion: {query}",
-        },
-    ]
+async def answer_question(query, context, model=grounding.MODEL):
+    if not context:
+        return grounding.Answer()
+    if not settings.groq_api_key:
+        return grounding.Answer(status="generation_unavailable")
+    try:
+        raw, tokens = await complete(grounding.messages_for(query, context), model)
+    except APIError as exc:
+        logger.warning("Answer generation failed: {}", type(exc).__name__)
+        return grounding.Answer(status="generation_unavailable")
+    return grounding.verify(raw, context, tokens)
 
-    client = AsyncGroq(api_key=settings.groq_api_key)
-    response = await client.chat.completions.create(
-        model=model,
-        messages=messages,
-        max_tokens=1024,
-        temperature=0.2,
-    )
-    answer = response.choices[0].message.content or ""
-    tokens = response.usage.total_tokens if response.usage else None
-    return answer, tokens
+
+async def generate(query, context, model=grounding.MODEL):
+    """Compatibility wrapper for callers expecting an answer and token count."""
+    result = await answer_question(query, context, model)
+    return result.text, result.tokens

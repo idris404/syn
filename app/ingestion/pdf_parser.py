@@ -90,9 +90,10 @@ def parse_pdf(file_bytes: bytes, filename: str, upload_id: str) -> list[PdfChunk
 
         for lines in sections:
             section = lines[0][0]
-            for body in chunk_text(" ".join(line for _, line in lines), chunk_size=120, overlap=20):
-                all_chunks.append(PdfChunk(text=body, page=page_num, chunk_index=len(all_chunks),
-                                           section=section, filename=filename, upload_id=upload_id))
+            # Token windows are built once, after preserving the original section boundaries.
+            body = " ".join(line for _, line in lines)
+            all_chunks.append(PdfChunk(text=body, page=page_num, chunk_index=len(all_chunks),
+                                       section=section, filename=filename, upload_id=upload_id))
 
     doc.close()
 
