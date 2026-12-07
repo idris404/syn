@@ -72,15 +72,49 @@ curl -fsS 'http://localhost:8000/kpis'
 
 The ingestion response reports fetched, inserted, updated and error counts. Check `errors` before interpreting search results. Results depend on live ClinicalTrials.gov availability and the model download. The RAG endpoint (`POST /rag/query`) retrieves from Qdrant; set `GROQ_API_KEY` only if you want generated answers. Treat every generated answer and figure extraction as unverified until checked against its original source.
 
+## Passage indexing and answers
+
+Ingest a small sample after starting the API. PubMed uses the contact email in your local configuration.
+
+```bash
+curl -fsS -X POST 'http://localhost:8000/ingest/pubmed?query=walking%20speed&max_results=5'
+curl -fsS -X POST 'http://localhost:8000/ingest/biorxiv?query=walking&days=30&max_results=5'
+curl -fsS -X POST 'http://localhost:8000/ingest/ema?max_results=1'
+curl -fsS -X POST 'http://localhost:8000/ingest/pdf' -F 'file=@paper.pdf'
+curl -fsS -X POST 'http://localhost:8000/rag/query' -H 'Content-Type: application/json' \
+  -d '{"question":"How was walking speed measured?","sources":["papers"],"limit":5}'
+```
+
+SYN indexes up to 192 MiniLM tokens per passage with 32-token overlap inside each section. Citations identify a passage by its source, locator and content. PDFs preserve the zero-based page. Document-level search continues to use one parent record per publication, trial or PDF section. Re-ingesting the same source record replaces its passages. Existing Qdrant records remain searchable with `legacy: true` on evidence synthesized from their stored text. Recover omitted abstract or PDF text by re-ingesting the original source. Uploading a PDF creates a new upload ID each time.
+
+The existing response fields remain available. `sources_used` lists retrieved candidates. Each entry now exposes its passage text, ID and `cited` flag. `claims` maps each returned sentence to its cited IDs. `status` distinguishes answered, insufficient evidence, unsupported claims, invalid output and unavailable generation. `rejected_claims` counts dropped proposals. `unavailable_sources` lists partial search failures. A total vector-store outage returns HTTP 503.
+
+Generation uses passages scoring at least 0.32 cosine similarity. Each returned claim must match an entire citable sentence in every cited passage, including its numbers and qualifiers. A window that cuts a sentence makes that fragment ineligible. Confidence reports the best supporting similarity and distinct source records repeating each sentence. The overall level describes the least-supported returned claim. Two publications can describe the same underlying study.
+
+The report analyzer applies the same checks to each target. The writer formats approved findings and their references. Experimental vision interpretations remain available through the figure API. Structured server events correlate request or run IDs with retrieved IDs and scores, prompt character count, model and elapsed milliseconds for retrieval, generation and all five graph nodes. Routine telemetry omits prompt text.
+
+## Reproduce the evaluation
+
+```bash
+.venv/bin/python -m pip install -r requirements.txt -c evaluation/constraints.txt
+make eval PYTHON=.venv/bin/python
+# With GROQ_API_KEY configured in the environment or .env
+make eval-live PYTHON=.venv/bin/python
+```
+
+Both commands build an isolated, in-memory Qdrant index with the pinned MiniLM revision on CPU. The first run downloads that revision. Set `HF_HUB_OFFLINE=1` for subsequent offline runs. The snapshot contains eight attributed published abstracts, fifteen answerable questions and five unanswerable questions. The offline comparator selects a sentence by MiniLM similarity. The live command uses the production Groq model, temperature zero and seed 42. A hosted model alias can change upstream.
+
+Reports are written to `eval-results/{extractive,groq}.{json,md}`. JSON includes corpus and question hashes, model revision, dependency versions, ranked passages, full prompts, raw completions and per-question results. Markdown summarizes retrieval, citation validity, unsupported claims, refusal decisions and exact gold-fact recall. Missing provider access produces a report with unavailable cases and exit code 2. See the [fixture and metric definitions](evaluation/v1/README.md), [pre-change audit](docs/reliability-audit.md) and [measured results and verification commands](docs/verification.md).
+
 ## Automated checks
 
-The backend checks use mocks and do not need Docker, API keys or a model download:
+The default backend suite uses local fixtures, including an in-memory vector store. The optional service test requires a disposable running API with Groq, Notion and Discord disabled, and uses live ClinicalTrials.gov ingestion. Set `SYN_SMOKE_URL` to that API URL to include it.
 
 ```bash
 .venv/bin/python -m pip install pytest ruff
-.venv/bin/python -m ruff check app agents tests --select E4,E7,E9,F
+.venv/bin/python -m ruff check app agents evaluation tests --select E4,E7,E9,F
 .venv/bin/python -m ruff format --check tests
-.venv/bin/python -m compileall -q app agents tests
+.venv/bin/python -m compileall -q app agents evaluation tests
 .venv/bin/python -m pytest -q
 cd frontend
 npm ci
@@ -92,10 +126,11 @@ npm run build
 
 GitHub Actions runs these same checks without secrets. The CI is present in the repository; a successful public run has not been verified here.
 
-## Known limits
+## Limitations
 
 - Trial PostgreSQL and Qdrant writes are separate, so a Qdrant failure can leave an indexed trial missing until retry. Publication and EMA ingestion is vector-only; the PostgreSQL `paper_records` table and its KPI are not populated by those routes.
-- The search ranking is vector similarity, not evidence quality. RAG returns source identifiers where available, but generated prose has no enforced claim-by-claim citation check. PDF uploads are not isolated by user.
+- A verbatim citation establishes textual support. A true quotation can still answer the wrong question, omit a conflicting result, or come from an outdated or retracted source. The similarity floor is uncalibrated. A paraphrase or translation fails the exact-sentence guard.
+- The evaluation covers a small English abstract corpus with author-selected reference sentences. It does not measure clinician agreement, multilingual use or population-wide performance.
 - bioRxiv search applies a simple keyword filter to fetched recent records. Figure detection is heuristic and vision output may be wrong. WebSocket alerts work only inside one backend process.
 - EMA reads the [official medicines spreadsheet](https://www.ema.europa.eu/en/medicines/download-medicine-data); its endpoint caps each run at 100 records by default and accepts `max_results=1` for a small demonstration.
 - Agent publishing and external integrations are implemented but have not been verified against live accounts in this repository. The local tests cover selected logic and API responses, not a full end-to-end stack.
