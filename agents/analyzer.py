@@ -6,7 +6,11 @@ async def analyzer_node(state: SynState) -> dict:
     findings = []
     errors = []
     seen = set()
-    for group in state.get("raw_results", []):
+    groups = state.get("raw_results", [])
+    for group in groups:
+        if group.get("error"):
+            errors.append(f"Retrieval unavailable for {group.get('source', 'target')}.")
+            continue
         result = await rag_service.answer_question(group["query"], group["hits"])
         if result.status == "generation_unavailable":
             errors.append("analyzer: generation unavailable")
@@ -27,9 +31,11 @@ async def analyzer_node(state: SynState) -> dict:
                 }
             )
     analysis = "\n\n".join(f"{f['finding']} {f['evidence']}" for f in findings)
-    fallback = (
-        "Answer generation is unavailable." if errors else rag_service.grounding.REFUSAL
-    )
+    fallback = rag_service.grounding.REFUSAL
+    if groups and all(group.get("error") for group in groups):
+        fallback = "Retrieval is unavailable."
+    elif "analyzer: generation unavailable" in errors:
+        fallback = "Answer generation is unavailable."
     return {
         "analysis": analysis or fallback,
         "key_findings": findings,

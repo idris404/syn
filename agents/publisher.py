@@ -121,9 +121,13 @@ async def _send_discord(state: SynState, notion_url: str | None) -> None:
     now_iso = datetime.now(timezone.utc).isoformat()
     now_str = datetime.now(timezone.utc).strftime("%d/%m/%Y %H:%M UTC")
 
-    top_findings = "\n".join(
-        f"• {f.get('finding', '')}" for f in key_findings[:3]
-    ) or "_Aucun finding_"
+    # Keep each finding and its citations together within Discord's field limit.
+    lines = []
+    for finding in key_findings[:3]:
+        line = f"• {finding['finding']} {finding['evidence']}"
+        if len("\n".join([*lines, line])) <= 1024:
+            lines.append(line)
+    top_findings = "\n".join(lines) or "_See the full report._"
 
     sources_str = f"{len(sources_searched)} source(s) consultée(s)"
     rapport_value = f"[Voir dans Notion]({notion_url})" if notion_url else "_Non publié_"
@@ -133,7 +137,7 @@ async def _send_discord(state: SynState, notion_url: str | None) -> None:
         "description": summary[:400],
         "color": 0x00B4D8,
         "fields": [
-            {"name": "Findings clés", "value": top_findings[:1024], "inline": False},
+            {"name": "Findings clés", "value": top_findings, "inline": False},
             {"name": "Sources", "value": sources_str, "inline": True},
             {"name": "Rapport complet", "value": rapport_value, "inline": True},
         ],

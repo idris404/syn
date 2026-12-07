@@ -161,3 +161,58 @@ def test_ema_ingestion_respects_small_limit(monkeypatch):
     assert response.status_code == 200
     assert response.json()["total_fetched"] == 1
     assert len(written) == 1
+
+
+def test_rag_api_returns_only_verified_prose_on_partial_retrieval(monkeypatch):
+    import json
+    from types import SimpleNamespace
+    from app.config import settings
+
+    model = SimpleNamespace(encode=lambda q: SimpleNamespace(tolist=lambda: [0.1]))
+    monkeypatch.setattr(rag_service, "get_embedding_model", lambda: model)
+    monkeypatch.setattr(settings, "groq_api_key", "test")
+
+    async def search(**kwargs):
+        if kwargs["collection"] == settings.qdrant_ema_collection:
+            raise OSError("down")
+        return [
+            {
+                "pmid": "1",
+                "source": "pubmed",
+                "chunk_id": "a",
+                "document_id": "pmid:1",
+                "score": 0.9,
+                "text": "Follow-up was 12 months.",
+                "section": "Methods",
+                "title": "Study",
+            }
+        ]
+
+    async def complete(messages, model):
+        evidence = json.loads(messages[-1]["content"])["passages"]
+        assert evidence[0]["chunk_id"] == "a"
+        return json.dumps(
+            {
+                "claims": [
+                    {"text": "Follow-up was 12 months.", "chunk_ids": ["a"]},
+                    {"text": "Follow-up was 18 months.", "chunk_ids": ["a"]},
+                ]
+            }
+        ), 22
+
+    monkeypatch.setattr(rag_service.qdrant_service, "search_papers", search)
+    monkeypatch.setattr(rag_service, "complete", complete)
+    body = (
+        TestClient(app)
+        .post(
+            "/rag/query", json={"question": "Follow-up?", "sources": ["pubmed", "ema"]}
+        )
+        .json()
+    )
+    assert body["answer"] == "Follow-up was 12 months. [a]"
+    assert body["tokens_used"] == 22 and body["rejected_claims"] == 1
+    assert (
+        body["sources_used"][0]["cited"]
+        and body["confidence"]["level"] == "single_source"
+    )
+    assert body["unavailable_sources"] == ["ema"]

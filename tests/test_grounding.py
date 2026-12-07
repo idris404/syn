@@ -65,3 +65,46 @@ def test_report_cannot_add_prose_after_validation(monkeypatch):
     state = {"raw_results": [{"query": "Enrollment?", "hits": []}]}
     state.update(asyncio.run(analyzer_node(state)))
     assert asyncio.run(writer_node(state))["report_body"] == grounding.REFUSAL
+
+
+def test_report_preserves_retrieval_failure():
+    state = {
+        "raw_results": [
+            {
+                "query": "Enrollment?",
+                "source": "pubmed",
+                "hits": [],
+                "error": "connection failed",
+            }
+        ]
+    }
+    state.update(asyncio.run(analyzer_node(state)))
+    assert asyncio.run(writer_node(state))["report_body"] == "Retrieval is unavailable."
+
+
+def test_discord_fields_keep_claim_and_citation_together(monkeypatch):
+    from agents import publisher
+
+    posted = []
+
+    class Client:
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            pass
+
+        async def post(self, url, json):
+            posted.append(json)
+            return type("Response", (), {"status_code": 204})()
+
+    monkeypatch.setattr(
+        publisher.settings, "discord_webhook_url", "https://example.invalid"
+    )
+    monkeypatch.setattr(publisher.httpx, "AsyncClient", lambda **kwargs: Client())
+    findings = [
+        {"finding": "A checked result.", "evidence": "[abc]"},
+        {"finding": "a" * 1024, "evidence": "[long]"},
+    ]
+    asyncio.run(publisher._send_discord({"key_findings": findings}, None))
+    assert posted[0]["embeds"][0]["fields"][0]["value"] == "• A checked result. [abc]"
