@@ -24,7 +24,8 @@ if __name__ == "__main__":
 from app.services import grounding, qdrant_service, rag_service, trial_service  # noqa: E402
 from app.config import settings  # noqa: E402
 
-DATA = Path(__file__).with_name("v1")
+DATA_ROOT = Path(__file__).parent
+DATA = DATA_ROOT / "v1"
 K = 5
 BASELINE = "minilm-extractive-v1"
 
@@ -205,8 +206,9 @@ async def evaluate(args):
     settings.embedding_device = "cpu"
     encoder = trial_service.get_embedding_model()
     baseline = SentenceBaseline(encoder)
-    corpus = json.loads((DATA / "corpus.json").read_text())
-    questions = json.loads((DATA / "questions.json").read_text())
+    data = DATA_ROOT / args.version
+    corpus = json.loads((data / "corpus.json").read_text())
+    questions = json.loads((data / "questions.json").read_text())
     await qdrant_service.ensure_collections()
     for doc in corpus:
         record = {k: v for k, v in doc.items() if k != "sections"}
@@ -262,13 +264,13 @@ async def evaluate(args):
         )
     await qdrant_service.get_qdrant_client().close()
     hashes = {
-        p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in DATA.glob("*.json")
+        p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in data.glob("*.json")
     }
     revision = subprocess.run(
-        ["git", "rev-parse", "HEAD"], cwd=DATA, capture_output=True, text=True
+        ["git", "rev-parse", "HEAD"], cwd=data, capture_output=True, text=True
     )
     return {
-        "corpus_version": "v1",
+        "corpus_version": args.version,
         "hashes": hashes,
         "git_revision": revision.stdout.strip() or None,
         "documents": len(corpus),
@@ -300,6 +302,7 @@ async def evaluate(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", choices=["v1", "v2"], default="v1")
     parser.add_argument(
         "--generator", choices=["extractive", "groq"], default="extractive"
     )
@@ -307,7 +310,9 @@ def main():
     args = parser.parse_args()
     report = asyncio.run(evaluate(args))
     args.out.mkdir(parents=True, exist_ok=True)
-    path = args.out / args.generator
+    path = args.out / (
+        args.generator if args.version == "v1" else f"{args.version}-{args.generator}"
+    )
     path.with_suffix(".json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
     )
@@ -315,7 +320,7 @@ def main():
         "# SYN evaluation",
         "",
         f"Model `{report['model']}` · {report['questions']} questions · "
-        f"{report['documents']} abstracts · corpus v1",
+        f"{report['documents']} records · corpus {args.version}",
         "",
     ]
     for group in ("retrieval", "generation"):
