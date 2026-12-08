@@ -14,7 +14,11 @@ MIN_SCORE = 0.40
 
 
 def eligible(context):
-    return [h for h in context if (h.get("score") or 0) >= MIN_SCORE and units(h)]
+    return [
+        h
+        for h in context
+        if (h.get("score") or 0) >= settings.evidence_floor and units(h)
+    ]
 
 
 def evidence_summary(claims, context):
@@ -36,7 +40,7 @@ def evidence_summary(claims, context):
         else "single_source"
         if minimum
         else "none",
-        "minimum_score": MIN_SCORE,
+        "minimum_score": settings.evidence_floor,
         "claims": per_claim,
     }
 

@@ -8,8 +8,15 @@ from tenacity import (
 from loguru import logger
 
 from app.config import settings
-from app.services import answerability, grounding, passages, qdrant_service, telemetry
-from app.services.trial_service import get_embedding_model
+from app.services import (
+    answerability,
+    grounding,
+    passages,
+    qdrant_service,
+    retrieval,
+    telemetry,
+)
+from app.services.trial_service import BGE, BGE_QUERY_PREFIX, get_embedding_model
 
 _COLLECTION_MAP = {
     "trials": settings.qdrant_trials_collection,
@@ -39,7 +46,15 @@ async def retrieve(
         results = await _retrieve(query, sources, limit)
         telemetry.event(
             "rag.hits",
-            hits=[{"id": h["chunk_id"], "score": h["score"]} for h in results],
+            hits=[
+                {
+                    "id": h["chunk_id"],
+                    "score": h["score"],
+                    "fusion_score": h.get("fusion_score"),
+                    "reranker_score": h.get("reranker_score"),
+                }
+                for h in results
+            ],
             unavailable=results.unavailable,
         )
         return results
@@ -49,7 +64,15 @@ async def _retrieve(query, sources, limit):
     if not query.strip():
         return SearchResults()
     model = get_embedding_model()
-    vector = model.encode(query).tolist()
+    embedding_query = (
+        BGE_QUERY_PREFIX + query if settings.embedding_model == BGE else query
+    )
+    vector = model.encode(embedding_query).tolist()
+    candidate_limit = (
+        max(limit, settings.retrieval_candidates)
+        if settings.retrieval_strategy == "hybrid" or settings.rerank_enabled
+        else limit
+    )
 
     if sources is None:
         collections = [(s, _COLLECTION_MAP[s]) for s in ("trials", "papers", "ema")]
@@ -57,6 +80,7 @@ async def _retrieve(query, sources, limit):
         collections = [(s, _COLLECTION_MAP[s]) for s in sources if s in _COLLECTION_MAP]
 
     all_hits: list[dict] = []
+    lexical_passages: list[dict] = []
     successful_collections = 0
     unavailable = []
 
@@ -64,7 +88,7 @@ async def _retrieve(query, sources, limit):
         try:
             hits = await qdrant_service.search_papers(
                 vector=vector,
-                limit=limit,
+                limit=candidate_limit,
                 collection=collection,
                 evidence=True,
                 source_filter=source_name
@@ -80,15 +104,49 @@ async def _retrieve(query, sources, limit):
         except Exception as e:
             unavailable.append(source_name)
             logger.warning(f"RAG retrieve error for {source_name}: {e}")
+            continue
+        if settings.retrieval_strategy == "hybrid":
+            try:
+                records = await qdrant_service.scan_passages(
+                    collection=collection,
+                    source_filter=source_name
+                    if source_name in ("pubmed", "biorxiv")
+                    else None,
+                )
+                for payload, passage_vector in records:
+                    passage = passages.as_evidence(payload)
+                    if passage:
+                        lexical_passages.append(
+                            {
+                                **passage,
+                                "_source_name": source_name,
+                                "score": retrieval.cosine(vector, passage_vector)
+                                if passage_vector is not None
+                                else 0.0,
+                            }
+                        )
+            except Exception as e:
+                logger.warning(f"BM25 scan failed for {source_name}: {e}")
 
     if collections and successful_collections == 0:
         telemetry.event("rag.hits", hits=[], unavailable=unavailable)
         raise RetrievalUnavailable("Vector search is unavailable")
 
-    # Re-rank by score descending, return top limit
     all_hits = list({h["chunk_id"]: h for h in all_hits}.values())
     all_hits.sort(key=lambda h: (-(h.get("score") or 0), h["chunk_id"]))
-    return SearchResults(all_hits[:limit], unavailable)
+    if settings.retrieval_strategy == "hybrid":
+        lexical_passages = list({h["chunk_id"]: h for h in lexical_passages}.values())
+        lexical = retrieval.bm25(query, lexical_passages, candidate_limit)
+        candidates = retrieval.rrf(all_hits[:candidate_limit], lexical, candidate_limit)
+    else:
+        candidates = all_hits[:candidate_limit]
+    if settings.rerank_enabled:
+        try:
+            candidates = retrieval.rerank(query, candidates, limit)
+        except Exception as exc:
+            logger.warning("Reranker unavailable: {}", type(exc).__name__)
+            telemetry.event("rag.reranker_unavailable", model=settings.reranker_model)
+    return SearchResults(candidates[:limit], unavailable)
 
 
 async def complete(messages, model):

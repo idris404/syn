@@ -15,22 +15,39 @@ from app.services import passages, qdrant_service
 
 MINILM = "sentence-transformers/all-MiniLM-L6-v2"
 MINILM_REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+BGE = "BAAI/bge-small-en-v1.5"
+BGE_REVISION = "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
+BGE_QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 
 
 @lru_cache(maxsize=1)
 def get_embedding_model() -> SentenceTransformer:
     logger.info(f"Loading embedding model: {settings.embedding_model}")
-    revision = settings.embedding_revision or (
-        MINILM_REVISION if settings.embedding_model == MINILM else None
-    )
+    revision = settings.embedding_revision or {
+        MINILM: MINILM_REVISION,
+        BGE: BGE_REVISION,
+    }.get(settings.embedding_model)
     return SentenceTransformer(
         settings.embedding_model, revision=revision, device=settings.embedding_device
     )
 
 
+def encode_query(query):
+    model = get_embedding_model()
+    text = BGE_QUERY_PREFIX + query if settings.embedding_model == BGE else query
+    return model.encode(text).tolist()
+
+
 def _build_embedding_text(trial: TrialCreate) -> str:
-    intervention_names = [i.get("name", "") for i in trial.interventions if i.get("name")]
-    parts = [trial.title or ""] + list(trial.conditions) + intervention_names + [trial.sponsor or ""]
+    intervention_names = [
+        i.get("name", "") for i in trial.interventions if i.get("name")
+    ]
+    parts = (
+        [trial.title or ""]
+        + list(trial.conditions)
+        + intervention_names
+        + [trial.sponsor or ""]
+    )
     return " | ".join(p for p in parts if p)
 
 
@@ -130,7 +147,7 @@ async def search_trials_hybrid(
     status: str | None = None,
     limit: int = 20,
 ) -> list[TrialResponse]:
-    vector = _embed(query)
+    vector = encode_query(query)
     qdrant_results = await qdrant_service.search_trials(vector, limit=limit * 2)
 
     if not qdrant_results:

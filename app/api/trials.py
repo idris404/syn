@@ -4,7 +4,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_session
 from app.schemas.trial import PaperResponse, TrialResponse, TrialSearchResponse
 from app.services import qdrant_service, trial_service
-from app.services.trial_service import get_embedding_model
 
 router = APIRouter(prefix="/trials", tags=["trials"])
 
@@ -39,8 +38,7 @@ async def get_trial_papers(
     trial = await trial_service.get_by_nct_id(session, nct_id)
     semantic_hits: list[dict] = []
     if trial and trial.title:
-        model = get_embedding_model()
-        vector = model.encode(trial.title).tolist()
+        vector = trial_service.encode_query(trial.title)
         semantic_hits = await qdrant_service.search_papers(vector=vector, limit=10)
 
     # Merge, deduplicate by doi/pmid

@@ -2,7 +2,7 @@ from fastapi import APIRouter, Query
 
 from app.schemas.trial import PaperResponse
 from app.services import qdrant_service
-from app.services.trial_service import get_embedding_model
+from app.services.trial_service import encode_query
 
 router = APIRouter(prefix="/papers", tags=["papers"])
 
@@ -10,12 +10,15 @@ router = APIRouter(prefix="/papers", tags=["papers"])
 @router.get("/search", response_model=list[PaperResponse])
 async def search_papers(
     q: str = Query(..., description="Semantic search query"),
-    source: str | None = Query(None, description="Filter by source: pubmed|biorxiv|pdf"),
+    source: str | None = Query(
+        None, description="Filter by source: pubmed|biorxiv|pdf"
+    ),
     limit: int = Query(20, ge=1, le=100),
 ) -> list[PaperResponse]:
-    model = get_embedding_model()
-    vector = model.encode(q).tolist()
-    hits = await qdrant_service.search_papers(vector=vector, limit=limit, source_filter=source)
+    vector = encode_query(q)
+    hits = await qdrant_service.search_papers(
+        vector=vector, limit=limit, source_filter=source
+    )
 
     results = []
     for hit in hits:

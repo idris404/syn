@@ -88,13 +88,6 @@ def test_rag_returns_503_when_vector_store_is_unavailable(monkeypatch):
 def test_pdf_search_exposes_a_chunk_identifier(monkeypatch):
     from app.api import papers
 
-    class Model:
-        def encode(self, text):
-            return self
-
-        def tolist(self):
-            return [0.1]
-
     async def search_papers(**kwargs):
         return [
             {
@@ -106,7 +99,7 @@ def test_pdf_search_exposes_a_chunk_identifier(monkeypatch):
             }
         ]
 
-    monkeypatch.setattr(papers, "get_embedding_model", lambda: Model())
+    monkeypatch.setattr(papers, "encode_query", lambda q: [0.1])
     monkeypatch.setattr(papers.qdrant_service, "search_papers", search_papers)
     response = TestClient(app).get("/papers/search?q=synthetic")
     assert response.status_code == 200
