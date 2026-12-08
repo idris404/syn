@@ -30,6 +30,7 @@ from app.services import (
     trial_service,
 )  # noqa: E402
 from app.config import settings  # noqa: E402
+from evaluation.completion_cache import CompletionCache  # noqa: E402
 
 DATA_ROOT = Path(__file__).parent
 DATA = DATA_ROOT / "v1"
@@ -250,6 +251,9 @@ async def evaluate(args):
             sections=doc["sections"],
         )
     model = BASELINE if args.generator == "extractive" else grounding.MODEL
+    completion_cache = (
+        CompletionCache(args.completion_cache) if args.completion_cache else None
+    )
     rows = []
     for case in questions:
         q = case["question"]
@@ -257,7 +261,7 @@ async def evaluate(args):
         context = await rag_service.retrieve(q, limit=K)
         retrieval_latency_ms = (time.perf_counter() - retrieval_start) * 1000
         allowed = grounding.eligible(context)
-        logged = {"messages": None, "raw_completion": None}
+        logged = {"messages": None, "raw_completion": None, "completion_cached": False}
         judge_records = []
 
         async def capture(messages, model):
@@ -265,7 +269,16 @@ async def evaluate(args):
             if model == BASELINE:
                 raw, tokens = baseline.answer(q, allowed), None
             else:
-                raw, tokens = await rag_service.complete(messages, model)
+                cached = (
+                    completion_cache.get(messages, model) if completion_cache else None
+                )
+                if cached is not None:
+                    raw, tokens = cached["raw"], cached["tokens"]
+                    logged["completion_cached"] = True
+                else:
+                    raw, tokens = await rag_service.complete(messages, model)
+                    if completion_cache:
+                        completion_cache.put(messages, model, raw, tokens)
             logged["raw_completion"] = raw
             return raw, tokens
 
@@ -321,7 +334,11 @@ async def evaluate(args):
                 "retrieval": score_retrieval(case["expected"], context),
             }
         )
-        if args.request_pause:
+        if (
+            args.request_pause
+            and logged["raw_completion"]
+            and not logged["completion_cached"]
+        ):
             await asyncio.sleep(args.request_pause)
     await qdrant_service.get_qdrant_client().close()
     hashes = {
@@ -350,6 +367,15 @@ async def evaluate(args):
         "device": "cpu",
         "top_k": K,
         "request_pause_s": args.request_pause,
+        "completion_cache": str(args.completion_cache)
+        if args.completion_cache
+        else None,
+        "cached_completions": sum(r["completion_cached"] for r in rows),
+        "new_completions": sum(
+            r["raw_completion"] is not None and not r["completion_cached"] for r in rows
+        )
+        if args.generator == "groq"
+        else 0,
         "retrieval_strategy": args.retrieval,
         "retrieval_candidates": args.candidates,
         "reranker": settings.reranker_model if args.rerank else None,
@@ -395,6 +421,7 @@ def main():
     parser.add_argument("--candidates", type=int, default=30)
     parser.add_argument("--floor", type=float, default=0.40)
     parser.add_argument("--request-pause", type=float, default=0.0)
+    parser.add_argument("--completion-cache", type=Path)
     parser.add_argument("--version", choices=["v1", "v2"], default="v1")
     parser.add_argument(
         "--generator", choices=["extractive", "groq"], default="extractive"
