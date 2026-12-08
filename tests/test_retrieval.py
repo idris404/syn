@@ -141,3 +141,25 @@ def test_rerank_receives_thirty_candidates_and_returns_five(monkeypatch):
     results = asyncio.run(rag_service.retrieve("finding", sources=["pubmed"]))
     assert calls == [30]
     assert len(results) == 5
+
+
+def test_reranker_failure_falls_back_to_dense_evidence(monkeypatch):
+    monkeypatch.setattr(rag_service.settings, "retrieval_strategy", "dense")
+    monkeypatch.setattr(rag_service.settings, "rerank_enabled", True)
+    monkeypatch.setattr(
+        rag_service,
+        "get_embedding_model",
+        lambda: SimpleNamespace(encode=lambda q: np.array([1.0, 0.0])),
+    )
+
+    async def dense(**kwargs):
+        return [hit("source", "Measured benefit.", 0.8)]
+
+    def failed(*args, **kwargs):
+        raise OSError("model unavailable")
+
+    monkeypatch.setattr(rag_service.qdrant_service, "search_papers", dense)
+    monkeypatch.setattr(rag_service.retrieval, "rerank", failed)
+    results = asyncio.run(rag_service.retrieve("benefit", sources=["pubmed"]))
+    assert results[0]["chunk_id"] == "source"
+    assert results[0]["score"] == 0.8

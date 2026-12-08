@@ -141,7 +141,11 @@ async def _retrieve(query, sources, limit):
     else:
         candidates = all_hits[:candidate_limit]
     if settings.rerank_enabled:
-        candidates = retrieval.rerank(query, candidates, limit)
+        try:
+            candidates = retrieval.rerank(query, candidates, limit)
+        except Exception as exc:
+            logger.warning("Reranker unavailable: {}", type(exc).__name__)
+            telemetry.event("rag.reranker_unavailable", model=settings.reranker_model)
     return SearchResults(candidates[:limit], unavailable)
 
 

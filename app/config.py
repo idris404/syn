@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     embedding_dim: int = 384
     retrieval_strategy: str = "dense"
     retrieval_candidates: int = 30
-    rerank_enabled: bool = False
+    rerank_enabled: bool = True
     reranker_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
     reranker_revision: str | None = None
     evidence_floor: float = 0.40
@@ -39,7 +39,11 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins(self) -> list[str]:
-        return [origin.strip() for origin in self.allowed_origins.split(",") if origin.strip()]
+        return [
+            origin.strip()
+            for origin in self.allowed_origins.split(",")
+            if origin.strip()
+        ]
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
 
