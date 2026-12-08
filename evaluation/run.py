@@ -38,7 +38,7 @@ BASELINE = "minilm-extractive-v1"
 
 
 class SentenceBaseline:
-    """Select the single closest complete sentence. Labels never enter this path."""
+    """Select one sentence with a fixed sentence-similarity guard, independent of evidence floor."""
 
     def __init__(self, encoder):
         self.encoder = encoder
@@ -58,7 +58,7 @@ class SentenceBaseline:
         )
         claims = (
             [{"text": text, "chunk_ids": [chunk_id]}]
-            if score >= settings.evidence_floor
+            if score >= grounding.MIN_SCORE
             else []
         )
         return json.dumps({"claims": claims})
@@ -301,6 +301,9 @@ async def evaluate(args):
                             "fusion_score",
                             "reranker_score",
                             "bm25_score",
+                            "partial_start",
+                            "partial_end",
+                            "legacy",
                         )
                         if k in h
                     }
