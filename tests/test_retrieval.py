@@ -1,7 +1,9 @@
 import asyncio
+import uuid
 from types import SimpleNamespace
 
 import numpy as np
+from qdrant_client import AsyncQdrantClient, models
 
 from app.services import (
     grounding,
@@ -163,3 +165,44 @@ def test_reranker_failure_falls_back_to_dense_evidence(monkeypatch):
     results = asyncio.run(rag_service.retrieve("benefit", sources=["pubmed"]))
     assert results[0]["chunk_id"] == "source"
     assert results[0]["score"] == 0.8
+
+
+def test_bge_figure_search_excludes_old_embedding_space(monkeypatch):
+    async def exercise():
+        client = AsyncQdrantClient(":memory:")
+        monkeypatch.setattr(qdrant_service, "get_qdrant_client", lambda: client)
+        monkeypatch.setattr(
+            qdrant_service.settings, "embedding_model", trial_service.BGE
+        )
+        monkeypatch.setattr(
+            qdrant_service.settings, "qdrant_figures_collection", "figures"
+        )
+        monkeypatch.setattr(
+            trial_service,
+            "get_embedding_model",
+            lambda: SimpleNamespace(encode=lambda query: np.array([1.0, 0.0])),
+        )
+        await client.create_collection(
+            "figures",
+            vectors_config=models.VectorParams(size=2, distance=models.Distance.COSINE),
+        )
+        await qdrant_service.upsert_figure(
+            str(uuid.uuid4()), [1.0, 0.0], {"figure_type": "chart", "name": "bge"}
+        )
+        await client.upsert(
+            "figures",
+            [
+                models.PointStruct(
+                    id=str(uuid.uuid4()),
+                    vector=[1.0, 0.0],
+                    payload={"figure_type": "chart", "name": "legacy"},
+                )
+            ],
+        )
+        results = await qdrant_service.search_figures(
+            "chart", figure_type_filter="chart"
+        )
+        assert [r["payload"]["name"] for r in results] == ["bge"]
+        await client.close()
+
+    asyncio.run(exercise())
