@@ -216,6 +216,13 @@ async def evaluate(args):
     data = DATA_ROOT / args.version
     corpus = json.loads((data / "corpus.json").read_text())
     questions = json.loads((data / "questions.json").read_text())
+    distractor_path = DATA_ROOT / "distractors" / "pubmed_abstracts.json"
+    distractors = json.loads(distractor_path.read_text()) if args.distractors else []
+    if len(distractors) != len({doc["pmid"] for doc in distractors}):
+        raise ValueError("Duplicate distractor PMID")
+    if {doc["pmid"] for doc in corpus} & {doc["pmid"] for doc in distractors}:
+        raise ValueError("Distractor overlaps the gold corpus")
+    corpus.extend(distractors)
     await qdrant_service.ensure_collections()
     for doc in corpus:
         record = {k: v for k, v in doc.items() if k != "sections"}
@@ -281,6 +288,10 @@ async def evaluate(args):
     hashes = {
         p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in data.glob("*.json")
     }
+    if args.distractors:
+        hashes["pubmed_abstracts.json"] = hashlib.sha256(
+            distractor_path.read_bytes()
+        ).hexdigest()
     revision = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=data, capture_output=True, text=True
     )
@@ -289,6 +300,7 @@ async def evaluate(args):
         "hashes": hashes,
         "git_revision": revision.stdout.strip() or None,
         "documents": len(corpus),
+        "distractors": len(distractors),
         "questions": len(rows),
         "model": model,
         "temperature": grounding.TEMPERATURE if args.generator == "groq" else None,
@@ -319,6 +331,7 @@ async def evaluate(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--judge", action="store_true")
+    parser.add_argument("--distractors", action="store_true")
     parser.add_argument("--version", choices=["v1", "v2"], default="v1")
     parser.add_argument(
         "--generator", choices=["extractive", "groq"], default="extractive"
@@ -330,6 +343,7 @@ def main():
     path = args.out / (
         (args.generator if args.version == "v1" else f"{args.version}-{args.generator}")
         + ("-judged" if args.judge else "")
+        + ("-distractors" if args.distractors else "")
     )
     path.with_suffix(".json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"

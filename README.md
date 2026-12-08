@@ -104,11 +104,14 @@ make eval-v2 PYTHON=.venv/bin/python
 make eval-live-v2 PYTHON=.venv/bin/python
 make eval-live-judged PYTHON=.venv/bin/python
 make eval-live-v2-judged PYTHON=.venv/bin/python
+# Repeat any target against the frozen 300-abstract PubMed distractor set.
+make eval PYTHON=.venv/bin/python EVAL_FLAGS=--distractors
+make eval-live-v2-judged PYTHON=.venv/bin/python EVAL_FLAGS=--distractors
 ```
 
 Both commands build an isolated, in-memory Qdrant index with the pinned MiniLM revision on CPU. The first run downloads that revision. Set `HF_HUB_OFFLINE=1` for subsequent offline runs. Version 1 contains eight attributed published abstracts, fifteen answerable questions and five unanswerable questions. Version 2 preserves these cases and adds ten questions, including five more unanswerable and two using synthetic contradictory records. The offline comparator selects a sentence by MiniLM similarity. The live command uses `GROQ_MODEL` (default `openai/gpt-oss-120b`), temperature zero and seed 42. `make eval-live-v2` runs version 2. Add `-judged` to either live target to measure the answerability judge. The judge uses the same model at temperature zero, records its prompt, response, tokens and latency, and can add a cited opposing sentence. A hosted model alias can change upstream.
 
-Version 1 reports are written to `eval-results/{extractive,groq}.{json,md}` and version 2 to `eval-results/v2-extractive.{json,md}`. JSON includes corpus and question hashes, model revision, dependency versions, ranked passages, full prompts, raw completions and per-question results. Markdown summarizes retrieval, citation validity, unsupported claims, refusal decisions and exact gold-fact recall. Missing provider access produces a report with unavailable cases and exit code 2. See the [fixture and metric definitions](evaluation/v1/README.md), [pre-change audit](docs/reliability-audit.md) and [measured results and verification commands](docs/verification.md).
+Version 1 reports are written to `eval-results/{extractive,groq}.{json,md}` and version 2 to `eval-results/v2-extractive.{json,md}`. Distractor reports receive a `-distractors` suffix. JSON includes corpus, question and optional distractor snapshot hashes, model revision, dependency versions, ranked passages, full prompts, raw completions and per-question results. Markdown summarizes retrieval, citation validity, unsupported claims, refusal decisions and exact gold-fact recall. The distractors are [300 locally cached PubMed abstracts](evaluation/distractors/README.md) pinned by PMID. Evaluation never fetches them at runtime. Missing provider access produces a report with unavailable cases and exit code 2. See the [fixture and metric definitions](evaluation/v1/README.md), [pre-change audit](docs/reliability-audit.md) and [measured results and verification commands](docs/verification.md).
 
 ## Automated checks
 
@@ -134,7 +137,7 @@ GitHub Actions runs these same checks without secrets. The CI is present in the 
 
 - Trial PostgreSQL and Qdrant writes are separate, so a Qdrant failure can leave an indexed trial missing until retry. Publication and EMA ingestion is vector-only; the PostgreSQL `paper_records` table and its KPI are not populated by those routes.
 - A verbatim citation establishes textual support. A true quotation can still answer the wrong question, omit a conflicting result, or come from an outdated or retracted source. The 0.40 similarity floor is an operating rule selected from v1 and has weak v2 refusal results. A paraphrase or translation fails the exact-sentence guard.
-- The evaluation covers a small English abstract corpus with author-selected reference sentences. It does not measure clinician agreement, multilingual use or population-wide performance.
+- The evaluation uses a small English gold corpus with author-selected reference sentences. The optional PubMed distractors increase retrieval competition, but leave the questions and gold facts unchanged. Neither setting measures clinician agreement, multilingual use or population-wide performance.
 - bioRxiv search applies a simple keyword filter to fetched recent records. Figure detection is heuristic and vision output may be wrong. WebSocket alerts work only inside one backend process.
 - EMA reads the [official medicines spreadsheet](https://www.ema.europa.eu/en/medicines/download-medicine-data); its endpoint caps each run at 100 records by default and accepts `max_results=1` for a small demonstration.
 - Agent publishing and external integrations are implemented but have not been verified against live accounts in this repository. The local tests cover selected logic and API responses, not a full end-to-end stack.
@@ -143,3 +146,5 @@ GitHub Actions runs these same checks without secrets. The CI is present in the 
 This README supersedes the earlier phase-plan notes in `CLAUDE.md` and `COMMANDS.md` where they describe the system as deployed or complete.
 
 The [live answerability report](docs/live-answerability-evaluation.md) records the v1/v2 Groq runs, judge overhead, per-question failures and final conflict replay.
+
+The [PubMed distractor report](docs/distractor-evaluation.md) compares offline and live v1/v2 runs with and without 300 cached abstracts.
