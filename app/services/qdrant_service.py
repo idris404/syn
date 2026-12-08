@@ -7,7 +7,14 @@ from loguru import logger
 from qdrant_client import AsyncQdrantClient, models
 
 from app.services import passages
-from qdrant_client.models import Distance, FieldCondition, Filter, MatchValue, PointStruct, VectorParams
+from qdrant_client.models import (
+    Distance,
+    FieldCondition,
+    Filter,
+    MatchValue,
+    PointStruct,
+    VectorParams,
+)
 
 from app.config import settings
 
@@ -46,10 +53,21 @@ async def _index_record(collection, point_id, vector, payload, sections) -> int:
     from app.services.trial_service import get_embedding_model
 
     model = get_embedding_model()
-    metadata = {k: v for k, v in payload.items() if k != "abstract"}
+    metadata = {
+        **{k: v for k, v in payload.items() if k != "abstract"},
+        "embedding_model": settings.embedding_model,
+    }
     chunks = passages.split_record(metadata, sections, model.tokenizer)
     points = [
-        PointStruct(id=point_id, vector=vector, payload={**payload, "kind": "document"})
+        PointStruct(
+            id=point_id,
+            vector=vector,
+            payload={
+                **payload,
+                "kind": "document",
+                "embedding_model": settings.embedding_model,
+            },
+        )
     ]
     if chunks:
         vectors = model.encode(
@@ -85,10 +103,16 @@ def _search_filter(exclude_kind, source=None):
     must = (
         [FieldCondition(key="source", match=MatchValue(value=source))] if source else []
     )
-    return Filter(
-        must=must,
-        must_not=[FieldCondition(key="kind", match=MatchValue(value=exclude_kind))],
-    )
+    must_not = [FieldCondition(key="kind", match=MatchValue(value=exclude_kind))]
+    from app.services.trial_service import BGE, MINILM
+
+    if settings.embedding_model == BGE:
+        must.append(FieldCondition(key="embedding_model", match=MatchValue(value=BGE)))
+    elif settings.embedding_model == MINILM:
+        must_not.append(
+            FieldCondition(key="embedding_model", match=MatchValue(value=BGE))
+        )
+    return Filter(must=must, must_not=must_not)
 
 
 async def upsert_trial(
@@ -174,6 +198,28 @@ async def search_papers(
     return hits
 
 
+async def scan_passages(
+    collection: str,
+    source_filter: str | None = None,
+) -> list[tuple[dict, list[float] | None]]:
+    """Read passage payloads for lexical ranking in clients without BM25 search."""
+    client = get_qdrant_client()
+    offset = None
+    found = []
+    while True:
+        records, offset = await client.scroll(
+            collection_name=collection,
+            scroll_filter=_search_filter("document", source_filter),
+            limit=256,
+            offset=offset,
+            with_payload=True,
+            with_vectors=True,
+        )
+        found.extend((record.payload, record.vector) for record in records)
+        if offset is None:
+            return found
+
+
 async def search_papers_by_payload(
     key: str,
     value: str,
@@ -185,8 +231,10 @@ async def search_papers_by_payload(
     col = collection or settings.qdrant_papers_collection
     results, _ = await client.scroll(
         collection_name=col,
-        scroll_filter=Filter(must=[FieldCondition(key=key, match=MatchValue(value=value))],
-                             must_not=_search_filter("passage").must_not),
+        scroll_filter=Filter(
+            must=[FieldCondition(key=key, match=MatchValue(value=value))],
+            must_not=_search_filter("passage").must_not,
+        ),
         limit=limit,
         with_payload=True,
         with_vectors=False,
@@ -196,6 +244,7 @@ async def search_papers_by_payload(
 
 # ── Figures (Phase 3) ──────────────────────────────────────────────────────
 
+
 async def upsert_figure(
     figure_id: str,
     vector: list[float],
@@ -204,7 +253,9 @@ async def upsert_figure(
     """Upsert a figure interpretation into syn_figures collection."""
     client = get_qdrant_client()
     point = PointStruct(id=figure_id, vector=vector, payload=payload)
-    await client.upsert(collection_name=settings.qdrant_figures_collection, points=[point])
+    await client.upsert(
+        collection_name=settings.qdrant_figures_collection, points=[point]
+    )
 
 
 async def search_figures(
@@ -214,6 +265,7 @@ async def search_figures(
 ) -> list[dict]:
     """Semantic search on figure interpretations."""
     from app.services.trial_service import get_embedding_model
+
     model = get_embedding_model()
     vector = model.encode(query).tolist()
 
@@ -221,7 +273,11 @@ async def search_figures(
     query_filter = None
     if figure_type_filter:
         query_filter = Filter(
-            must=[FieldCondition(key="figure_type", match=MatchValue(value=figure_type_filter))]
+            must=[
+                FieldCondition(
+                    key="figure_type", match=MatchValue(value=figure_type_filter)
+                )
+            ]
         )
 
     results = await client.search(
@@ -231,7 +287,14 @@ async def search_figures(
         with_payload=True,
         query_filter=query_filter,
     )
-    return [{"score": hit.score, "payload": hit.payload, "raw_interpretation": hit.payload.get("raw_interpretation", "")} for hit in results]
+    return [
+        {
+            "score": hit.score,
+            "payload": hit.payload,
+            "raw_interpretation": hit.payload.get("raw_interpretation", ""),
+        }
+        for hit in results
+    ]
 
 
 async def get_figures_by_upload_id(upload_id: str, limit: int = 50) -> list[dict]:
@@ -240,7 +303,11 @@ async def get_figures_by_upload_id(upload_id: str, limit: int = 50) -> list[dict
     try:
         results, _ = await client.scroll(
             collection_name=settings.qdrant_figures_collection,
-            scroll_filter=Filter(must=[FieldCondition(key="upload_id", match=MatchValue(value=upload_id))]),
+            scroll_filter=Filter(
+                must=[
+                    FieldCondition(key="upload_id", match=MatchValue(value=upload_id))
+                ]
+            ),
             limit=limit,
             with_payload=True,
             with_vectors=False,

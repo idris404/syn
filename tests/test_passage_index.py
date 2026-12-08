@@ -81,6 +81,9 @@ def test_refresh_replaces_passages_and_keeps_legacy_documents_searchable(monkeyp
         evidence = await hits(True)
         assert len(evidence) == 2
         assert [h["text"] for h in evidence if "chunk_id" in h] == ["Updated sentence."]
+        scanned = await qdrant_service.scan_passages("papers", source_filter="pubmed")
+        assert {payload["pmid"] for payload, _ in scanned} == {"old", "1"}
+        assert all(vector is not None for _, vector in scanned)
         assert not await qdrant_service.search_papers(
             [1.0, 0.0], collection="papers", evidence=True, source_filter="biorxiv"
         )

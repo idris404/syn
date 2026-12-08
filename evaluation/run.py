@@ -7,6 +7,7 @@ import json
 import os
 import platform
 import subprocess
+import time
 import uuid
 from importlib.metadata import version
 from pathlib import Path
@@ -21,7 +22,13 @@ if __name__ == "__main__":
     os.environ.setdefault("NCBI_EMAIL", "offline@example.invalid")
 
 
-from app.services import grounding, qdrant_service, rag_service, trial_service  # noqa: E402
+from app.services import (
+    grounding,
+    qdrant_service,
+    rag_service,
+    retrieval,
+    trial_service,
+)  # noqa: E402
 from app.config import settings  # noqa: E402
 
 DATA_ROOT = Path(__file__).parent
@@ -51,7 +58,7 @@ class SentenceBaseline:
         )
         claims = (
             [{"text": text, "chunk_ids": [chunk_id]}]
-            if score >= grounding.MIN_SCORE
+            if score >= settings.evidence_floor
             else []
         )
         return json.dumps({"claims": claims})
@@ -208,9 +215,19 @@ async def evaluate(args):
     torch.manual_seed(42)
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
-    settings.embedding_model = trial_service.MINILM
-    settings.embedding_revision = trial_service.MINILM_REVISION
+    settings.embedding_model = (
+        trial_service.BGE if args.encoder == "bge" else trial_service.MINILM
+    )
+    settings.embedding_revision = (
+        trial_service.BGE_REVISION
+        if args.encoder == "bge"
+        else trial_service.MINILM_REVISION
+    )
     settings.embedding_device = "cpu"
+    settings.retrieval_strategy = args.retrieval
+    settings.retrieval_candidates = args.candidates
+    settings.rerank_enabled = args.rerank
+    settings.evidence_floor = args.floor
     encoder = trial_service.get_embedding_model()
     baseline = SentenceBaseline(encoder)
     data = DATA_ROOT / args.version
@@ -236,7 +253,9 @@ async def evaluate(args):
     rows = []
     for case in questions:
         q = case["question"]
+        retrieval_start = time.perf_counter()
         context = await rag_service.retrieve(q, limit=K)
+        retrieval_latency_ms = (time.perf_counter() - retrieval_start) * 1000
         allowed = grounding.eligible(context)
         logged = {"messages": None, "raw_completion": None}
         judge_records = []
@@ -251,6 +270,7 @@ async def evaluate(args):
             return raw, tokens
 
         available = args.generator == "extractive" or bool(settings.groq_api_key)
+        generation_start = time.perf_counter()
         if available:
             result = await rag_service.answer_question(
                 q,
@@ -263,6 +283,7 @@ async def evaluate(args):
             )
         else:
             result = grounding.Answer(status="generation_unavailable")
+        generation_latency_ms = (time.perf_counter() - generation_start) * 1000
         rows.append(
             {
                 **case,
@@ -270,13 +291,26 @@ async def evaluate(args):
                 "retrieved": [
                     {
                         k: h[k]
-                        for k in ("chunk_id", "document_id", "section", "score", "text")
+                        for k in (
+                            "chunk_id",
+                            "document_id",
+                            "section",
+                            "score",
+                            "text",
+                            "dense_score",
+                            "fusion_score",
+                            "reranker_score",
+                            "bm25_score",
+                        )
+                        if k in h
                     }
                     for h in context
                 ],
                 "answer": result.text,
                 "claims": result.claims,
                 "status": result.status,
+                "retrieval_latency_ms": retrieval_latency_ms,
+                "generation_latency_ms": generation_latency_ms,
                 "rejected_claims": result.rejected,
                 "judge": judge_records,
                 "proposal_counts": score_proposals(logged["raw_completion"], allowed),
@@ -310,7 +344,24 @@ async def evaluate(args):
         "encoder_revision": settings.embedding_revision,
         "device": "cpu",
         "top_k": K,
-        "minimum_score": grounding.MIN_SCORE,
+        "retrieval_strategy": args.retrieval,
+        "retrieval_candidates": args.candidates,
+        "reranker": settings.reranker_model if args.rerank else None,
+        "reranker_revision": (
+            settings.reranker_revision or retrieval.RERANKER_REVISION
+            if args.rerank
+            else None
+        ),
+        "score_kind": "reranker_sigmoid" if args.rerank else "dense_cosine",
+        "minimum_score": settings.evidence_floor,
+        "latency_ms": {
+            "retrieval_mean": sum(r["retrieval_latency_ms"] for r in rows) / len(rows),
+            "retrieval_p95": float(
+                np.percentile([r["retrieval_latency_ms"] for r in rows], 95)
+            ),
+            "generation_mean": sum(r["generation_latency_ms"] for r in rows)
+            / len(rows),
+        },
         "python": platform.python_version(),
         "packages": {
             p: version(p)
@@ -332,6 +383,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--judge", action="store_true")
     parser.add_argument("--distractors", action="store_true")
+    parser.add_argument("--retrieval", choices=["dense", "hybrid"], default="dense")
+    parser.add_argument("--rerank", action="store_true")
+    parser.add_argument("--encoder", choices=["minilm", "bge"], default="minilm")
+    parser.add_argument("--candidates", type=int, default=30)
+    parser.add_argument("--floor", type=float, default=0.40)
     parser.add_argument("--version", choices=["v1", "v2"], default="v1")
     parser.add_argument(
         "--generator", choices=["extractive", "groq"], default="extractive"
@@ -344,6 +400,10 @@ def main():
         (args.generator if args.version == "v1" else f"{args.version}-{args.generator}")
         + ("-judged" if args.judge else "")
         + ("-distractors" if args.distractors else "")
+        + ("-hybrid" if args.retrieval == "hybrid" else "")
+        + ("-rerank" if args.rerank else "")
+        + ("-bge" if args.encoder == "bge" else "")
+        + (f"-floor-{args.floor:.2f}" if args.floor != 0.40 else "")
     )
     path.with_suffix(".json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
@@ -367,6 +427,12 @@ def main():
             )
             lines.append(f"| {name} | {formatted} |")
         lines.append("")
+    lines.extend(
+        ["## Latency per question (ms)", "", "| Metric | Value |", "|---|---:|"]
+    )
+    for name, value in report["latency_ms"].items():
+        lines.append(f"| {name} | {value:.3f} |")
+    lines.append("")
     lines.extend(
         [
             "## Cases",

@@ -15,6 +15,12 @@ class Settings(BaseSettings):
     embedding_revision: str | None = None
     embedding_device: str | None = None
     embedding_dim: int = 384
+    retrieval_strategy: str = "dense"
+    retrieval_candidates: int = 30
+    rerank_enabled: bool = False
+    reranker_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    reranker_revision: str | None = None
+    evidence_floor: float = 0.40
     allowed_origins: str = "http://localhost:3000"
     environment: str = "development"
     enable_scheduler: bool = False
