@@ -147,7 +147,7 @@ async def search_trials_hybrid(
     status: str | None = None,
     limit: int = 20,
 ) -> list[TrialResponse]:
-    vector = _embed(query)
+    vector = encode_query(query)
     qdrant_results = await qdrant_service.search_trials(vector, limit=limit * 2)
 
     if not qdrant_results:

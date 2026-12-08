@@ -252,7 +252,11 @@ async def upsert_figure(
 ) -> None:
     """Upsert a figure interpretation into syn_figures collection."""
     client = get_qdrant_client()
-    point = PointStruct(id=figure_id, vector=vector, payload=payload)
+    point = PointStruct(
+        id=figure_id,
+        vector=vector,
+        payload={**payload, "embedding_model": settings.embedding_model},
+    )
     await client.upsert(
         collection_name=settings.qdrant_figures_collection, points=[point]
     )
@@ -264,20 +268,17 @@ async def search_figures(
     figure_type_filter: str | None = None,
 ) -> list[dict]:
     """Semantic search on figure interpretations."""
-    from app.services.trial_service import get_embedding_model
+    from app.services.trial_service import encode_query
 
-    model = get_embedding_model()
-    vector = model.encode(query).tolist()
+    vector = encode_query(query)
 
     client = get_qdrant_client()
-    query_filter = None
+    query_filter = _search_filter("document")
     if figure_type_filter:
-        query_filter = Filter(
-            must=[
-                FieldCondition(
-                    key="figure_type", match=MatchValue(value=figure_type_filter)
-                )
-            ]
+        query_filter.must.append(
+            FieldCondition(
+                key="figure_type", match=MatchValue(value=figure_type_filter)
+            )
         )
 
     results = await client.search(

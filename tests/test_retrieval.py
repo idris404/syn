@@ -102,6 +102,20 @@ def test_bge_query_prefix_and_index_filter(monkeypatch):
     )
 
 
+def test_shared_query_encoder_prefixes_bge(monkeypatch):
+    seen = []
+    monkeypatch.setattr(trial_service.settings, "embedding_model", trial_service.BGE)
+    monkeypatch.setattr(
+        trial_service,
+        "get_embedding_model",
+        lambda: SimpleNamespace(
+            encode=lambda value: seen.append(value) or np.array([1.0, 0.0])
+        ),
+    )
+    assert trial_service.encode_query("walking speed") == [1.0, 0.0]
+    assert seen == [trial_service.BGE_QUERY_PREFIX + "walking speed"]
+
+
 def test_rerank_receives_thirty_candidates_and_returns_five(monkeypatch):
     monkeypatch.setattr(rag_service.settings, "retrieval_strategy", "dense")
     monkeypatch.setattr(rag_service.settings, "rerank_enabled", True)
