@@ -100,3 +100,30 @@ def test_bge_query_prefix_and_index_filter(monkeypatch):
         and condition.match.value == trial_service.BGE
         for condition in query_filter.must
     )
+
+
+def test_rerank_receives_thirty_candidates_and_returns_five(monkeypatch):
+    monkeypatch.setattr(rag_service.settings, "retrieval_strategy", "dense")
+    monkeypatch.setattr(rag_service.settings, "rerank_enabled", True)
+    monkeypatch.setattr(rag_service.settings, "retrieval_candidates", 30)
+    monkeypatch.setattr(
+        rag_service,
+        "get_embedding_model",
+        lambda: SimpleNamespace(encode=lambda q: np.array([1.0, 0.0])),
+    )
+    calls = []
+
+    async def dense(**kwargs):
+        calls.append(kwargs["limit"])
+        return [hit(str(i), f"Finding {i}.", 1 - i / 100) for i in range(40)]
+
+    def rerank(query, candidates, limit):
+        assert len(candidates) == 30
+        assert limit == 5
+        return candidates[:limit]
+
+    monkeypatch.setattr(rag_service.qdrant_service, "search_papers", dense)
+    monkeypatch.setattr(rag_service.retrieval, "rerank", rerank)
+    results = asyncio.run(rag_service.retrieve("finding", sources=["pubmed"]))
+    assert calls == [30]
+    assert len(results) == 5
