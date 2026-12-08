@@ -321,6 +321,8 @@ async def evaluate(args):
                 "retrieval": score_retrieval(case["expected"], context),
             }
         )
+        if args.request_pause:
+            await asyncio.sleep(args.request_pause)
     await qdrant_service.get_qdrant_client().close()
     hashes = {
         p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in data.glob("*.json")
@@ -347,6 +349,7 @@ async def evaluate(args):
         "encoder_revision": settings.embedding_revision,
         "device": "cpu",
         "top_k": K,
+        "request_pause_s": args.request_pause,
         "retrieval_strategy": args.retrieval,
         "retrieval_candidates": args.candidates,
         "reranker": settings.reranker_model if args.rerank else None,
@@ -391,12 +394,15 @@ def main():
     parser.add_argument("--encoder", choices=["minilm", "bge"], default="minilm")
     parser.add_argument("--candidates", type=int, default=30)
     parser.add_argument("--floor", type=float, default=0.40)
+    parser.add_argument("--request-pause", type=float, default=0.0)
     parser.add_argument("--version", choices=["v1", "v2"], default="v1")
     parser.add_argument(
         "--generator", choices=["extractive", "groq"], default="extractive"
     )
     parser.add_argument("--out", type=Path, default=Path("eval-results"))
     args = parser.parse_args()
+    if not 0 <= args.floor <= 1 or args.request_pause < 0 or args.candidates < K:
+        parser.error("floor must be 0..1, pause nonnegative, candidates at least 5")
     report = asyncio.run(evaluate(args))
     args.out.mkdir(parents=True, exist_ok=True)
     path = args.out / (
