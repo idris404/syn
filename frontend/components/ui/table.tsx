@@ -17,7 +17,7 @@ export function TableBody({ className, ...props }: React.HTMLAttributes<HTMLTabl
 export function TableRow({ className, ...props }: React.HTMLAttributes<HTMLTableRowElement>) {
   return (
     <tr
-      className={cn("border-b border-[var(--syn-border)] transition hover:bg-[#171824]/70", className)}
+      className={cn("border-b border-[var(--syn-border)] transition-colors hover:bg-[var(--syn-surface-soft)]/70", className)}
       {...props}
     />
   );
@@ -26,12 +26,12 @@ export function TableRow({ className, ...props }: React.HTMLAttributes<HTMLTable
 export function TableHead({ className, ...props }: React.ThHTMLAttributes<HTMLTableCellElement>) {
   return (
     <th
-      className={cn("h-10 px-3 text-left align-middle text-xs font-medium uppercase text-[var(--syn-muted)]", className)}
+      className={cn("h-11 px-4 text-left align-middle text-[11px] font-semibold tracking-wider uppercase text-[var(--syn-muted)]", className)}
       {...props}
     />
   );
 }
 
 export function TableCell({ className, ...props }: React.TdHTMLAttributes<HTMLTableCellElement>) {
-  return <td className={cn("px-3 py-3 align-middle", className)} {...props} />;
+  return <td className={cn("px-4 py-4 align-middle", className)} {...props} />;
 }

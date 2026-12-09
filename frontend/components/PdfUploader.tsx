@@ -47,7 +47,7 @@ export function PdfUploader() {
         <CardTitle>Upload PDF</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="rounded-lg border border-dashed border-[var(--syn-border)] p-5">
+        <div className="rounded-xl border border-dashed border-[var(--syn-border)] bg-[var(--syn-bg)] p-5">
           <input
             type="file"
             accept="application/pdf"
@@ -70,7 +70,7 @@ export function PdfUploader() {
 
         {loading ? (
           <div>
-            <div className="h-2 w-full overflow-hidden rounded bg-[#1a1d2a]">
+            <div className="h-2 w-full overflow-hidden rounded bg-[var(--syn-surface-soft)]">
               <div className="h-full bg-[var(--syn-accent)] transition-all" style={{ width: `${progress}%` }} />
             </div>
             <p className="mt-2 text-xs text-[var(--syn-muted)]">Upload en cours... {progress}%</p>
@@ -81,12 +81,12 @@ export function PdfUploader() {
           Démarrer l&apos;upload
         </Button>
 
-        {error ? <p className="text-sm text-red-400">{error}</p> : null}
+        {error ? <p className="text-sm text-[var(--syn-danger)]">{error}</p> : null}
 
         {result ? (
           <>
             <Separator />
-            <pre className="overflow-x-auto rounded-md bg-[#0d0f16] p-3 text-xs text-[var(--syn-muted)]">
+            <pre className="overflow-x-auto rounded-md bg-[var(--syn-surface-soft)] p-3 text-xs text-[var(--syn-muted)]">
               {JSON.stringify(result, null, 2)}
             </pre>
           </>

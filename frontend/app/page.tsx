@@ -52,47 +52,78 @@ export default function HomePage() {
   }
 
   return (
-    <main className="space-y-6">
+    <main className="space-y-8">
       <Toaster items={items} />
       <AlertBanner message={alert} onClose={() => setAlert(null)} />
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard label="Total Essais" value={kpis?.total_trials ?? "-"} />
+      <header className="flex flex-col gap-2 border-b border-[var(--syn-border)] pb-7">
+        <p className="syn-eyebrow">Vue d&apos;ensemble</p>
+        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Explorer les données de recherche</h1>
+        <p className="max-w-2xl text-sm leading-6 text-[var(--syn-muted)]">
+          Retrouvez vos essais, publications et rapports dans un espace de travail clair.
+        </p>
+      </header>
+
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Indicateurs">
+        <KpiCard label="Essais suivis" value={kpis?.total_trials ?? "-"} />
         <KpiCard label="En recrutement" value={kpis?.recruiting_trials ?? "-"} />
-        <KpiCard label="Papers indexés" value={kpis?.total_papers ?? "-"} />
-        <KpiCard label="Rapports générés" value={kpis?.total_reports ?? "-"} />
+        <KpiCard label="Articles enregistrés" value={kpis?.total_papers ?? "-"} />
+        <KpiCard label="Rapports" value={kpis?.total_reports ?? "-"} />
       </section>
 
       <section className="grid gap-6 lg:grid-cols-2">
-        <div>
-          <h2 className="mb-3 text-lg font-semibold">Dernier run agent</h2>
-          {lastRun ? <AgentRunCard run={lastRun} /> : <p className="text-sm text-[var(--syn-muted)]">Aucun run disponible.</p>}
+        <div className="space-y-3">
+          <div>
+            <p className="syn-eyebrow">Activité</p>
+            <h2 className="mt-1 text-xl font-semibold">Dernier rapport</h2>
+          </div>
+          {lastRun ? (
+            <AgentRunCard run={lastRun} />
+          ) : (
+            <Card className="min-h-40">
+              <CardContent className="pt-6 text-sm text-[var(--syn-muted)]">
+                Aucun rapport pour le moment.
+              </CardContent>
+            </Card>
+          )}
         </div>
-        <Card>
-          <CardHeader>
-            <CardTitle>Actions rapides</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <Button onClick={triggerRun}>Lancer un run</Button>
-            <div>
-              <Link href="/ingest" className="text-sm text-[var(--syn-accent)] hover:underline">
-                Aller vers l&apos;upload PDF
+        <div className="space-y-3">
+          <div>
+            <p className="syn-eyebrow">Actions</p>
+            <h2 className="mt-1 text-xl font-semibold">Continuer votre travail</h2>
+          </div>
+          <Card className="min-h-40">
+            <CardHeader className="pb-2">
+              <CardTitle>Créer un nouveau rapport</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-wrap items-center gap-4">
+              <Button onClick={triggerRun}>Lancer un run</Button>
+              <Link href="/ingest" className="text-sm font-medium text-[var(--syn-accent)] hover:underline">
+                Importer un PDF →
               </Link>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </div>
       </section>
 
-      <section>
-        <h2 className="mb-3 text-lg font-semibold">Essais récents</h2>
+      <section className="space-y-3">
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <p className="syn-eyebrow">À parcourir</p>
+            <h2 className="mt-1 text-xl font-semibold">Essais récents</h2>
+          </div>
+          <Link href="/trials" className="text-sm font-medium text-[var(--syn-accent)] hover:underline">
+            Voir tous les essais →
+          </Link>
+        </div>
         <Card>
-          <CardContent className="pt-5">
-            <Table>
+          <CardContent className="overflow-x-auto pt-2">
+            <Table className="min-w-[700px]">
               <TableHeader>
                 <TableRow>
                   <TableHead>NCT ID</TableHead>
                   <TableHead>Titre</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>Statut</TableHead>
                   <TableHead>Phase</TableHead>
                 </TableRow>
               </TableHeader>
@@ -100,15 +131,22 @@ export default function HomePage() {
                 {recentTrials.map((trial) => (
                   <TableRow key={trial.nct_id}>
                     <TableCell>
-                      <Link href={`/trials/${trial.nct_id}`} className="text-[var(--syn-accent)] hover:underline">
+                      <Link href={`/trials/${trial.nct_id}`} className="font-medium text-[var(--syn-accent)] hover:underline">
                         {trial.nct_id}
                       </Link>
                     </TableCell>
-                    <TableCell>{trial.title || "-"}</TableCell>
+                    <TableCell className="max-w-[440px] font-medium">{trial.title || "-"}</TableCell>
                     <TableCell>{trial.status || "-"}</TableCell>
                     <TableCell>{trial.phase || "-"}</TableCell>
                   </TableRow>
                 ))}
+                {!recentTrials.length ? (
+                  <TableRow>
+                    <TableCell colSpan={4} className="py-10 text-center text-[var(--syn-muted)]">
+                      Aucun essai à afficher pour le moment.
+                    </TableCell>
+                  </TableRow>
+                ) : null}
               </TableBody>
             </Table>
           </CardContent>

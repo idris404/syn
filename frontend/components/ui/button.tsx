@@ -5,14 +5,14 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center rounded-md text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--syn-accent)] disabled:pointer-events-none disabled:opacity-50",
+  "inline-flex items-center justify-center rounded-lg text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--syn-accent)] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
-        default: "bg-[var(--syn-accent)] px-4 py-2 text-[#031319] hover:brightness-110",
-        secondary: "border border-[var(--syn-border)] bg-[var(--syn-surface)] px-4 py-2 text-[var(--syn-text)] hover:bg-[#171824]",
-        ghost: "px-3 py-2 text-[var(--syn-text)] hover:bg-[#171824]",
-        danger: "bg-[var(--syn-danger)] px-4 py-2 text-white hover:brightness-110",
+        default: "bg-[var(--syn-accent)] px-4 py-2 text-white hover:bg-[var(--syn-accent-hover)]",
+        secondary: "border border-[var(--syn-border)] bg-white px-4 py-2 text-[var(--syn-text)] hover:bg-[var(--syn-surface-soft)]",
+        ghost: "px-3 py-2 text-[var(--syn-text)] hover:bg-[var(--syn-surface-soft)]",
+        danger: "bg-[var(--syn-danger)] px-4 py-2 text-white hover:brightness-95",
       },
       size: {
         default: "h-10",
