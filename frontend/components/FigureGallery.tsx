@@ -27,7 +27,7 @@ export function FigureGallery({ figures }: Props) {
             </div>
             <p className="text-sm text-[var(--syn-muted)]">{fig.raw_interpretation.slice(0, 300)}...</p>
             {fig.figure_type === "kaplan_meier" && structured?.hazard_ratio ? (
-              <div className="mt-2 rounded bg-[#0c0f17] p-2 font-mono text-xs">
+              <div className="mt-2 rounded bg-[var(--syn-surface-soft)] p-2 font-mono text-xs">
                 HR = {structured.hazard_ratio}
                 {structured.p_value ? ` | p = ${structured.p_value}` : ""}
               </div>

@@ -15,7 +15,7 @@ export function AlertBanner({ message, onClose }: Props) {
   if (!message || message.type !== "run_complete") return null;
 
   return (
-    <Card className="mb-6 border-[var(--syn-accent)]/50 bg-[rgb(0_180_216_/_0.08)]">
+    <Card className="mb-6 border-[#b8d9cb] bg-[#eff8f2]">
       <CardContent className="flex items-start justify-between gap-4 pt-5">
         <div>
           <p className="text-sm font-semibold text-[var(--syn-accent)]">Run terminé</p>

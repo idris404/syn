@@ -37,9 +37,13 @@ export default function ReportsPage() {
   }
 
   return (
-    <main className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Historique des rapports</h1>
+    <main className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--syn-border)] pb-7">
+        <div className="space-y-2">
+          <p className="syn-eyebrow">Activité</p>
+          <h1 className="text-3xl font-semibold tracking-tight">Historique des rapports</h1>
+          <p className="text-sm text-[var(--syn-muted)]">Retrouvez les rapports générés dans cet espace.</p>
+        </div>
         <Button onClick={triggerRun}>Nouveau rapport</Button>
       </div>
 
@@ -49,16 +53,16 @@ export default function ReportsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Runs agents</CardTitle>
+          <CardTitle>Rapports générés</CardTitle>
         </CardHeader>
-        <CardContent>
-          <Table>
+        <CardContent className="overflow-x-auto">
+          <Table className="min-w-[660px]">
             <TableHeader>
               <TableRow>
                 <TableHead>Date</TableHead>
                 <TableHead>Titre</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Findings</TableHead>
+                <TableHead>Statut</TableHead>
+                <TableHead>Constats</TableHead>
                 <TableHead>Durée</TableHead>
               </TableRow>
             </TableHeader>

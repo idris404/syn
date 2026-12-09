@@ -1,16 +1,19 @@
 @import "tailwindcss";
 
 :root {
-  --syn-bg: #0a0a0f;
-  --syn-surface: #12121a;
-  --syn-border: #1e1e2e;
-  --syn-accent: #00b4d8;
-  --syn-success: #22c55e;
-  --syn-warning: #f59e0b;
-  --syn-danger: #ef4444;
-  --syn-text: #e2e8f0;
-  --syn-muted: #64748b;
-  --radius: 0.75rem;
+  color-scheme: light;
+  --syn-bg: #f7f9f7;
+  --syn-surface: #ffffff;
+  --syn-surface-soft: #f0f5f2;
+  --syn-border: #dce6df;
+  --syn-accent: #176b5b;
+  --syn-accent-hover: #115645;
+  --syn-success: #18764d;
+  --syn-warning: #9a6915;
+  --syn-danger: #b83e44;
+  --syn-text: #1e3330;
+  --syn-muted: #647771;
+  --radius: 1rem;
 }
 
 * {
@@ -24,35 +27,91 @@ body {
 
 body {
   color: var(--syn-text);
-  background:
-    radial-gradient(1000px 500px at 0% -10%, rgb(0 180 216 / 0.12), transparent 55%),
-    radial-gradient(900px 420px at 100% 0%, rgb(34 197 94 / 0.08), transparent 52%),
-    linear-gradient(180deg, #09090e 0%, var(--syn-bg) 100%);
+  background: var(--syn-bg);
   font-family: var(--font-sans), "Segoe UI", sans-serif;
 }
 
 .syn-surface {
-  background-color: color-mix(in oklab, var(--syn-surface) 92%, black 8%);
+  background-color: var(--syn-surface);
+}
+
+.syn-eyebrow {
+  color: var(--syn-accent);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.syn-card {
+  box-shadow: 0 2px 12px rgb(22 57 42 / 0.035);
 }
 
 .status-recruiting {
-  background-color: rgb(34 197 94 / 0.1);
-  color: rgb(74 222 128);
+  background-color: #e6f4ea;
+  color: #17653e;
 }
 
 .status-completed {
-  background-color: rgb(59 130 246 / 0.1);
-  color: rgb(96 165 250);
+  background-color: #eaf0fb;
+  color: #315d96;
 }
 
 .status-active-not-recruiting {
-  background-color: rgb(234 179 8 / 0.1);
-  color: rgb(250 204 21);
+  background-color: #fff3dc;
+  color: #8d5c11;
 }
 
 .status-default {
-  background-color: rgb(100 116 139 / 0.15);
-  color: rgb(148 163 184);
+  background-color: #edf1ef;
+  color: #53645e;
+}
+
+.report-content h1,
+.report-content h2,
+.report-content h3 {
+  margin: 1.5rem 0 0.5rem;
+  color: var(--syn-text);
+  font-weight: 650;
+}
+
+.report-content p,
+.report-content ul,
+.report-content ol {
+  margin: 0.75rem 0;
+  line-height: 1.7;
+}
+
+.report-content ul,
+.report-content ol {
+  padding-left: 1.5rem;
+}
+
+.report-content ul {
+  list-style: disc;
+}
+
+.report-content ol {
+  list-style: decimal;
+}
+
+.report-content a {
+  color: var(--syn-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.report-content table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.report-content th,
+.report-content td {
+  border: 1px solid var(--syn-border);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
 }
 
 @media print {

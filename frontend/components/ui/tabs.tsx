@@ -12,7 +12,7 @@ function Tabs({ className, ...props }: React.ComponentProps<typeof TabsPrimitive
 function TabsList({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.List>) {
   return (
     <TabsPrimitive.List
-      className={cn("inline-flex h-10 items-center rounded-md border border-[var(--syn-border)] bg-[#0f1018] p-1", className)}
+      className={cn("inline-flex min-h-11 items-center rounded-lg border border-[var(--syn-border)] bg-[var(--syn-surface-soft)] p-1", className)}
       {...props}
     />
   );
@@ -22,7 +22,7 @@ function TabsTrigger({ className, ...props }: React.ComponentProps<typeof TabsPr
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        "inline-flex items-center justify-center rounded px-3 py-1.5 text-sm text-[var(--syn-muted)] data-[state=active]:bg-[var(--syn-accent)] data-[state=active]:text-[#031319]",
+        "inline-flex items-center justify-center rounded-md px-3 py-1.5 text-sm font-medium text-[var(--syn-muted)] data-[state=active]:bg-white data-[state=active]:text-[var(--syn-accent)] data-[state=active]:shadow-sm",
         className
       )}
       {...props}

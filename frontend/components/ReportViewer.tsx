@@ -13,9 +13,9 @@ interface Props {
 }
 
 const importanceClass: Record<string, string> = {
-  high: "bg-red-500/10 text-red-400",
-  medium: "bg-amber-500/10 text-amber-400",
-  low: "bg-slate-500/10 text-slate-300",
+  high: "bg-[#fcecee] text-[#a7353c]",
+  medium: "bg-[#fff3df] text-[#8d5c11]",
+  low: "bg-[#edf1ef] text-[#53645e]",
 };
 
 export function ReportViewer({ run }: Props) {
@@ -54,7 +54,7 @@ export function ReportViewer({ run }: Props) {
         <CardHeader>
           <CardTitle>Rapport complet</CardTitle>
         </CardHeader>
-        <CardContent className="prose prose-invert max-w-none prose-p:text-slate-200">
+        <CardContent className="report-content max-w-none text-sm leading-relaxed">
           <ReactMarkdown remarkPlugins={[remarkGfm]}>{run.report_body || "_Rapport indisponible._"}</ReactMarkdown>
         </CardContent>
       </Card>

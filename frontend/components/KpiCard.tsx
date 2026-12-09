@@ -8,12 +8,12 @@ interface Props {
 
 export function KpiCard({ label, value, hint }: Props) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-sm text-[var(--syn-muted)]">{label}</CardTitle>
+    <Card className="min-h-35">
+      <CardHeader className="pb-1">
+        <CardTitle className="text-sm font-medium text-[var(--syn-muted)]">{label}</CardTitle>
       </CardHeader>
-      <CardContent>
-        <p className="text-3xl font-semibold tracking-tight">{value}</p>
+      <CardContent className="pt-1">
+        <p className="text-3xl font-semibold tracking-tight tabular-nums">{value}</p>
         {hint ? <p className="mt-2 text-xs text-[var(--syn-muted)]">{hint}</p> : null}
       </CardContent>
     </Card>
