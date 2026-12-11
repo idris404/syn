@@ -3,7 +3,7 @@ Vision AI pipeline for scientific PDF figure extraction and interpretation.
 
 Pipeline:
   PDF bytes → page images (PyMuPDF) → figure page detection (heuristic)
-  → base64 encode → Vision LLM (Anthropic claude-opus-4-5 or OpenAI GPT-4o)
+  → base64 encode → Vision LLM (Groq vision or OpenAI GPT-4o)
   → structured JSON interpretation → Qdrant + PostgreSQL
 """
 import asyncio

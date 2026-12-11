@@ -26,7 +26,7 @@ def build_graph():
     graph.add_edge("writer", "publisher")
     graph.add_edge("publisher", END)
 
-    # MemorySaver pour fault-tolerance intra-run.
-    # La persistance inter-runs est assurée manuellement dans publisher.py via Redis.
+    # MemorySaver provides fault tolerance within a run.
+    # publisher.py persists state across runs in Redis.
     checkpointer = MemorySaver()
     return graph.compile(checkpointer=checkpointer)
