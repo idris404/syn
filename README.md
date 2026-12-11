@@ -135,10 +135,11 @@ npm ci
 npm audit --audit-level=high
 npm run lint
 npm run typecheck
+npm test
 npm run build
 ```
 
-GitHub Actions runs backend lint, formatting, compilation and tests, plus frontend audit, lint, typecheck and build, on `main` and pull requests. These checks do not require secrets.
+GitHub Actions runs backend lint, formatting, compilation and tests, plus frontend audit, lint, typecheck, tests and build, on `main` and pull requests. These checks do not require secrets.
 
 ## Limitations
 
