@@ -36,7 +36,7 @@ desktop.ini
 *.log
 logs/
 
-# Alembic — garder les migrations, ignorer le cache
+# Alembic migrations are tracked; ignore the cache
 migrations/__pycache__/
 
 # Sentence-transformers / HuggingFace cache
@@ -59,7 +59,7 @@ coverage.xml
 # Production secrets
 .env.prod
 
-# ML artifacts (Phase 5 optionnelle)
+# Optional Phase 5 ML artifacts
 dataset/*.jsonl
 models/syn-*/
 
