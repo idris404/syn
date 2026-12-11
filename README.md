@@ -1,5 +1,7 @@
 # SYN — experimental pharmaceutical evidence monitor
 
+[![Checks](https://github.com/idris404/syn/actions/workflows/ci.yml/badge.svg)](https://github.com/idris404/syn/actions/workflows/ci.yml)
+
 SYN is a personal Applied AI project for exploring clinical trials, publications and European medicine records in one local workspace. It ingests selected public sources, indexes text in Qdrant, and exposes search and a small agent workflow through FastAPI and a Next.js interface. It is a prototype, not a validated medical or commercial intelligence product.
 
 ## What works today
@@ -32,6 +34,7 @@ Source-specific IDs are used for trial and publication vector upserts. The repos
 Prerequisites: Python 3.12, Node.js 20+, npm, and a running Docker daemon with Compose. The first backend installation downloads PyTorch and the first search downloads the embedding model. External ingestion needs internet access. PubMed requests read `NCBI_EMAIL` and `NCBI_TOOL` from the environment or `.env`. Set a real contact email. `NCBI_TOOL` defaults to `syn-agent`; `NCBI_API_KEY` is optional.
 
 ```bash
+git clone https://github.com/idris404/syn.git && cd syn
 cp .env.example .env
 # Set NCBI_EMAIL to your contact address and NCBI_TOOL to the requesting application name in .env
 docker compose up -d
@@ -135,7 +138,7 @@ npm run typecheck
 npm run build
 ```
 
-GitHub Actions runs these same checks without secrets. The CI is present in the repository; a successful public run has not been verified here.
+GitHub Actions runs backend lint, formatting, compilation and tests, plus frontend audit, lint, typecheck and build, on `main` and pull requests. These checks do not require secrets.
 
 ## Limitations
 
@@ -148,10 +151,12 @@ GitHub Actions runs these same checks without secrets. The CI is present in the 
 - Agent publishing and external integrations are implemented but have not been verified against live accounts in this repository. The local tests cover selected logic and API responses, not a full end-to-end stack.
 - The API has no authentication, authorization, tenant separation, upload quota, or request rate limit. Public deployment and confidential data are out of scope until these are addressed and tested.
 
-This README supersedes the earlier phase-plan notes in `CLAUDE.md` and `COMMANDS.md` where they describe the system as deployed or complete.
-
 The [live answerability report](docs/live-answerability-evaluation.md) records the v1/v2 Groq runs, judge overhead, per-question failures and final conflict replay.
 
 The [PubMed distractor report](docs/distractor-evaluation.md) compares offline and live v1/v2 runs with and without 300 cached abstracts.
 
 The [retrieval study](docs/retrieval-study.md) compares dense search, BM25 fusion, cross-encoder reranking and BGE on those same fixtures, including judge-off live runs and a reranker-floor sweep.
+
+## License
+
+SYN is licensed under the MIT License. See [LICENSE](LICENSE).
